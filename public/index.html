@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no"/>
+<title>Coffee Bean Collector</title>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<style>
+/* ── Reset & tokens ─────────────────────────────────────────────────────── */
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --g:  #1b5e20;
+  --g2: #2e7d32;
+  --g3: #388e3c;
+  --gl: #c8e6c9;
+  --gb: #e8f5e9;
+  --gold: #f9a825;
+  --star: #e65100;
+  --red:  #b71c1c;
+  --w:    #ffffff;
+  --lw:   3px;
+  --font: 'American Typewriter','Courier New',Courier,monospace;
+}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--w);color:var(--g);font-family:var(--font)}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   DISPLAY MODE
+   ════════════════════════════════════════════════════════════════════════════ */
+#display{display:none;width:100vw;height:100vh;flex-direction:row}
+
+/* Canvas area */
+#canvas-area{position:relative;flex:1;min-width:0;background:var(--w)}
+#game{display:block;width:100%;height:100%}
+
+/* HUD (in-game score bar) */
+#hud{
+  position:absolute;top:0;left:0;right:0;
+  display:none;
+  align-items:center;justify-content:space-between;
+  padding:6px 14px;
+  background:var(--g);color:var(--w);
+  font-size:clamp(12px,1.6vw,18px);
+  letter-spacing:.06em;
+  border-bottom:var(--lw) solid var(--g);
+  z-index:10;
+}
+#hud-mult{
+  background:var(--gold);color:#000;
+  padding:2px 10px;border-radius:2px;
+  font-weight:700;display:none;
+}
+
+/* Overlays */
+.ov{
+  position:absolute;inset:0;
+  display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;
+  z-index:20;
+}
+.ov.active{display:flex}
+
+/* Waiting overlay */
+#ov-waiting{background:rgba(255,255,255,.93)}
+#ov-waiting h1{
+  font-size:clamp(22px,4vw,52px);font-weight:900;
+  letter-spacing:.08em;text-transform:uppercase;
+  line-height:1.1;text-align:center;
+}
+#ov-waiting .scan-label{
+  font-size:clamp(11px,1.4vw,16px);letter-spacing:.18em;text-transform:uppercase;color:var(--g2);
+}
+#qr-main{
+  padding:12px;border:var(--lw) solid var(--g);background:var(--w);
+}
+#code-main{
+  font-size:clamp(18px,3vw,38px);font-weight:900;letter-spacing:.3em;
+  border:var(--lw) solid var(--g);padding:8px 20px;
+}
+
+/* Countdown overlay */
+#ov-cd{background:rgba(255,255,255,.88)}
+#cd-num{
+  font-size:clamp(80px,18vw,220px);font-weight:900;line-height:1;
+  color:var(--g);
+  animation:pop .4s ease-out;
+}
+@keyframes pop{from{transform:scale(1.4);opacity:.4}to{transform:scale(1);opacity:1}}
+#cd-name{font-size:clamp(14px,2vw,24px);letter-spacing:.12em;text-transform:uppercase}
+
+/* Results overlay */
+#ov-results{background:rgba(27,94,32,.92);color:var(--w)}
+#res-name-d{font-size:clamp(14px,1.8vw,22px);letter-spacing:.14em;text-transform:uppercase;opacity:.8}
+#res-score-d{font-size:clamp(60px,12vw,140px);font-weight:900;line-height:1}
+#res-label{font-size:clamp(12px,1.5vw,18px);letter-spacing:.2em;text-transform:uppercase;opacity:.7}
+#res-new-d{font-size:clamp(12px,1.4vw,16px);letter-spacing:.12em;margin-top:8px;opacity:.7}
+
+/* Sidebar */
+#sidebar{
+  width:clamp(200px,20vw,280px);
+  border-left:var(--lw) solid var(--g);
+  display:flex;flex-direction:column;align-items:center;
+  padding:20px 16px;gap:14px;
+  overflow:hidden;
+}
+.logo{
+  font-size:clamp(10px,1.2vw,15px);font-weight:900;
+  letter-spacing:.2em;text-transform:uppercase;
+  text-align:center;line-height:1.3;
+}
+.logo span{display:block;font-size:.65em;letter-spacing:.14em;opacity:.6;font-weight:400}
+.divider{width:100%;height:var(--lw);background:var(--g)}
+#qr-side{padding:8px;border:var(--lw) solid var(--g);background:var(--w)}
+#code-side{
+  font-size:clamp(10px,1.1vw,14px);font-weight:700;letter-spacing:.22em;text-align:center;
+  border:2px solid var(--gl);padding:5px 10px;width:100%;
+}
+.sb-row{width:100%;display:flex;justify-content:space-between;align-items:baseline;font-size:clamp(9px,1vw,13px);letter-spacing:.08em;text-transform:uppercase}
+.sb-row strong{font-size:clamp(14px,1.8vw,22px);font-weight:900}
+#sb-mult-row{display:none;background:var(--gold);padding:6px 10px;width:100%;text-align:center;font-weight:700;font-size:clamp(10px,1.1vw,13px);letter-spacing:.1em}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   CONTROLLER MODE
+   ════════════════════════════════════════════════════════════════════════════ */
+#controller{
+  display:none;flex-direction:column;
+  width:100vw;height:100vh;
+  overflow:hidden;
+}
+
+/* Header bar */
+#ctrl-header{
+  background:var(--g);color:var(--w);
+  padding:10px 16px;
+  display:flex;align-items:center;justify-content:space-between;
+  border-bottom:var(--lw) solid #0a3d0a;
+  flex-shrink:0;
+}
+#ctrl-header .title{font-size:13px;font-weight:900;letter-spacing:.18em;text-transform:uppercase}
+#ctrl-info{display:flex;gap:18px;font-size:13px;letter-spacing:.08em}
+#ctrl-mult-badge{
+  background:var(--gold);color:#000;font-weight:700;
+  padding:2px 8px;border-radius:2px;display:none;font-size:11px;letter-spacing:.1em;
+}
+
+/* Shared screen container */
+#ctrl-main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;gap:20px;overflow:hidden}
+
+/* Waiting screen */
+#ctrl-waiting{display:flex;flex-direction:column;align-items:center;gap:16px;width:100%;max-width:340px}
+#ctrl-waiting h2{font-size:16px;font-weight:900;letter-spacing:.18em;text-transform:uppercase;text-align:center}
+#name-input{
+  width:100%;padding:14px 16px;
+  border:var(--lw) solid var(--g);background:var(--w);
+  font-family:var(--font);font-size:18px;color:var(--g);
+  text-align:center;outline:none;letter-spacing:.06em;
+}
+#name-input::placeholder{color:var(--gl);font-size:15px}
+#start-btn{
+  width:100%;padding:18px;
+  background:var(--g);color:var(--w);
+  border:none;font-family:var(--font);font-size:20px;font-weight:900;
+  letter-spacing:.22em;text-transform:uppercase;
+  cursor:pointer;
+  border-bottom:5px solid #0a3d0a;
+  transition:transform .1s,border-bottom-width .1s;
+}
+#start-btn:active{transform:translateY(3px);border-bottom-width:2px}
+
+/* Countdown screen */
+#ctrl-cd{display:none;flex-direction:column;align-items:center;gap:8px}
+#ctrl-cd-num{font-size:120px;font-weight:900;line-height:1;animation:pop .4s ease-out}
+#ctrl-cd-lbl{font-size:13px;letter-spacing:.18em;text-transform:uppercase;opacity:.6}
+
+/* Playing screen — D-pad */
+#ctrl-playing{display:none;flex-direction:column;align-items:center;gap:16px}
+#dpad{
+  display:grid;
+  grid-template-columns:repeat(3,88px);
+  grid-template-rows:repeat(3,88px);
+  gap:5px;
+}
+.dp{
+  background:var(--g);color:var(--w);
+  border:none;border-radius:6px;
+  font-size:30px;cursor:pointer;
+  border-bottom:5px solid #0a3d0a;
+  display:flex;align-items:center;justify-content:center;
+  transition:transform .08s,border-bottom-width .08s;
+  touch-action:none;user-select:none;-webkit-user-select:none;
+}
+.dp:active,.dp.pressed{transform:translateY(3px);border-bottom-width:2px;background:var(--g3)}
+.dp-blank{background:transparent;border:none;pointer-events:none}
+#ctrl-score-big{font-size:32px;font-weight:900;letter-spacing:.1em}
+#ctrl-mult-bar{
+  display:none;background:var(--gold);color:#000;
+  padding:6px 20px;font-weight:700;font-size:13px;letter-spacing:.14em;text-transform:uppercase;
+}
+
+/* Results screen */
+#ctrl-results{display:none;flex-direction:column;align-items:center;gap:12px;text-align:center}
+#ctrl-res-score{font-size:72px;font-weight:900;line-height:1}
+#ctrl-res-lbl{font-size:12px;letter-spacing:.2em;text-transform:uppercase;opacity:.6}
+#ctrl-res-msg{font-size:13px;letter-spacing:.1em;margin-top:8px}
+
+/* Error screen */
+#ctrl-error{display:none;flex-direction:column;align-items:center;gap:12px;text-align:center;color:var(--red)}
+#ctrl-error h2{font-size:18px;font-weight:900;letter-spacing:.1em;text-transform:uppercase}
+#ctrl-error p{font-size:13px;letter-spacing:.06em;opacity:.7}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════ DISPLAY ══════════════════════════ -->
+<div id="display">
+  <div id="canvas-area">
+    <canvas id="game"></canvas>
+
+    <!-- HUD (playing only) -->
+    <div id="hud">
+      <span id="hud-name"></span>
+      <span id="hud-score"></span>
+      <div id="hud-mult">✦ ×2 BOOST</div>
+      <span id="hud-timer"></span>
+    </div>
+
+    <!-- Waiting overlay -->
+    <div class="ov active" id="ov-waiting">
+      <h1>Coffee Bean<br>Collector</h1>
+      <p class="scan-label">Scan to play</p>
+      <div id="qr-main"></div>
+      <div id="code-main">······</div>
+    </div>
+
+    <!-- Countdown overlay -->
+    <div class="ov" id="ov-cd">
+      <div id="cd-name"></div>
+      <div id="cd-num">3</div>
+    </div>
+
+    <!-- Results overlay -->
+    <div class="ov" id="ov-results">
+      <div id="res-name-d"></div>
+      <div id="res-score-d">0</div>
+      <div id="res-label">Beans Collected</div>
+      <div id="res-new-d"></div>
+    </div>
+  </div>
+
+  <!-- Sidebar -->
+  <aside id="sidebar">
+    <div class="logo">Coffee Bean<span>Collector</span></div>
+    <div class="divider"></div>
+    <div id="qr-side"></div>
+    <div id="code-side">······</div>
+    <div class="divider"></div>
+    <div class="sb-row"><span>Player</span><strong id="sb-name">—</strong></div>
+    <div class="sb-row"><span>Score</span><strong id="sb-score">0</strong></div>
+    <div class="sb-row"><span>Time</span><strong id="sb-timer">1:00</strong></div>
+    <div id="sb-mult-row">✦ ×2 BOOST active</div>
+  </aside>
+</div>
+
+<!-- ════════════════════════════════ CONTROLLER ═══════════════════════════ -->
+<div id="controller">
+  <div id="ctrl-header">
+    <div class="title">☕ Coffee Bean</div>
+    <div id="ctrl-info">
+      <span id="ctrl-score-hdr">0 pts</span>
+      <span id="ctrl-timer-hdr">1:00</span>
+      <span id="ctrl-mult-badge">✦ ×2</span>
+    </div>
+  </div>
+
+  <div id="ctrl-main">
+
+    <!-- Waiting -->
+    <div id="ctrl-waiting">
+      <h2>Enter your name</h2>
+      <input id="name-input" type="text" maxlength="20" placeholder="Your name (optional)" autocomplete="off" autocorrect="off" spellcheck="false"/>
+      <button id="start-btn">Start Game</button>
+    </div>
+
+    <!-- Countdown -->
+    <div id="ctrl-cd">
+      <div id="ctrl-cd-lbl">Get ready!</div>
+      <div id="ctrl-cd-num">3</div>
+    </div>
+
+    <!-- Playing -->
+    <div id="ctrl-playing">
+      <div id="ctrl-score-big">0</div>
+      <div id="ctrl-mult-bar">✦ ×2 Boost Active</div>
+      <div id="dpad">
+        <div class="dp-blank"></div>
+        <button class="dp" id="dp-up">▲</button>
+        <div class="dp-blank"></div>
+        <button class="dp" id="dp-left">◀</button>
+        <div class="dp-blank"></div>
+        <button class="dp" id="dp-right">▶</button>
+        <div class="dp-blank"></div>
+        <button class="dp" id="dp-down">▼</button>
+        <div class="dp-blank"></div>
+      </div>
+    </div>
+
+    <!-- Results -->
+    <div id="ctrl-results">
+      <div id="ctrl-res-score">0</div>
+      <div id="ctrl-res-lbl">Beans Collected</div>
+      <div id="ctrl-res-msg"></div>
+    </div>
+
+    <!-- Error -->
+    <div id="ctrl-error">
+      <h2>Invalid QR Code</h2>
+      <p>The game session has changed.<br>Please scan the QR code again.</p>
+    </div>
+
+  </div>
+</div>
+
+<script>
+/* ── Mode detection ────────────────────────────────────────────────────────── */
+const code = new URLSearchParams(location.search).get('code')
+const MODE = code ? 'controller' : 'display'
+document.getElementById(MODE).style.display = 'flex'
+
+/* ── WebSocket with auto-reconnect ─────────────────────────────────────────── */
+let ws, state = null, reconnectDelay = 1000
+
+function wsUrl () {
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:'
+  const q = MODE === 'display' ? '?role=display' : `?role=controller&code=${code}`
+  return `${proto}//${location.host}/${q}`
+}
+
+function connect () {
+  ws = new WebSocket(wsUrl())
+  ws.onopen    = () => { reconnectDelay = 1000 }
+  ws.onmessage = e  => { const m = JSON.parse(e.data); if (m.type === 'state') handleState(m); else if (m.type === 'error') handleError(m) }
+  ws.onclose   = ()  => setTimeout(connect, reconnectDelay = Math.min(reconnectDelay * 1.5, 8000))
+  ws.onerror   = ()  => ws.close()
+}
+
+function send (obj) { if (ws?.readyState === 1) ws.send(JSON.stringify(obj)) }
+
+/* ══════════════════════════════════════════════════════════════════════════════
+   DISPLAY
+   ══════════════════════════════════════════════════════════════════════════════ */
+if (MODE === 'display') {
+
+  /* ── Canvas setup ─────────────────────────────────────────────────────────── */
+  const canvas = document.getElementById('game')
+  const ctx    = canvas.getContext('2d')
+  let dpr      = window.devicePixelRatio || 1
+  let CW, CH   // logical canvas size
+
+  function resizeCanvas () {
+    const area = document.getElementById('canvas-area')
+    const rect  = area.getBoundingClientRect()
+    dpr = window.devicePixelRatio || 1
+    CW  = rect.width
+    CH  = rect.height
+    canvas.width  = Math.round(CW * dpr)
+    canvas.height = Math.round(CH * dpr)
+    canvas.style.width  = CW + 'px'
+    canvas.style.height = CH + 'px'
+  }
+
+  window.addEventListener('resize', resizeCanvas)
+  resizeCanvas()
+
+  /* ── QR code management ───────────────────────────────────────────────────── */
+  let qrMain = null, qrSide = null, lastQrUrl = ''
+
+  function makeQRs (url) {
+    if (url === lastQrUrl) return
+    lastQrUrl = url
+
+    const qrMainEl = document.getElementById('qr-main')
+    const qrSideEl = document.getElementById('qr-side')
+    qrMainEl.innerHTML = ''
+    qrSideEl.innerHTML = ''
+
+    const opts = (size) => ({
+      text: url, width: size, height: size,
+      colorDark: '#1b5e20', colorLight: '#ffffff',
+      correctLevel: QRCode.CorrectLevel.M
+    })
+    qrMain = new QRCode(qrMainEl, opts(180))
+    qrSide = new QRCode(qrSideEl, opts(160))
+  }
+
+  /* ── Overlay helpers ─────────────────────────────────────────────────────── */
+  function setOverlay (which) {
+    ;['ov-waiting','ov-cd','ov-results'].forEach(id => {
+      const el = document.getElementById(id)
+      el.classList.toggle('active', id === which)
+    })
+  }
+
+  /* ── Canvas drawing ──────────────────────────────────────────────────────── */
+  let t = 0
+
+  function drawStar (cx, cy, r) {
+    ctx.beginPath()
+    for (let i = 0; i < 10; i++) {
+      const a  = (i * Math.PI / 5) - Math.PI / 2
+      const rr = i % 2 === 0 ? r : r * 0.42
+      i === 0 ? ctx.moveTo(cx + rr * Math.cos(a), cy + rr * Math.sin(a))
+              : ctx.lineTo(cx + rr * Math.cos(a), cy + rr * Math.sin(a))
+    }
+    ctx.closePath()
+    ctx.fill()
+  }
+
+  function drawBean (cx, cy, rx, ry, color) {
+    ctx.save()
+    ctx.translate(cx, cy)
+    ctx.rotate(Math.PI / 5)
+    ctx.fillStyle = color
+    ctx.beginPath()
+    ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2)
+    ctx.fill()
+    // groove
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)'
+    ctx.lineWidth   = rx * 0.42
+    ctx.lineCap     = 'round'
+    ctx.beginPath()
+    ctx.moveTo(0, -ry * 0.85)
+    ctx.bezierCurveTo(rx * 0.5, -ry * 0.2, -rx * 0.5, ry * 0.2, 0, ry * 0.85)
+    ctx.stroke()
+    ctx.restore()
+  }
+
+  function drawCup (cx, cy, s) {
+    ctx.save()
+    ctx.translate(cx, cy)
+    const hw = s * 0.38, hh = s * 0.42
+
+    // shadow
+    ctx.fillStyle = 'rgba(0,0,0,.08)'
+    ctx.beginPath()
+    ctx.ellipse(2, hh + 3, hw * 0.75, hh * 0.15, 0, 0, Math.PI * 2)
+    ctx.fill()
+
+    // body
+    ctx.fillStyle = '#1b5e20'
+    ctx.beginPath()
+    ctx.moveTo(-hw * 0.85, -hh * 0.25)
+    ctx.lineTo( hw * 0.85, -hh * 0.25)
+    ctx.lineTo( hw * 0.7,  hh)
+    ctx.lineTo(-hw * 0.7,  hh)
+    ctx.closePath()
+    ctx.fill()
+
+    // rim
+    ctx.fillStyle = '#0a3d0a'
+    ctx.fillRect(-hw * 0.9, -hh * 0.35, hw * 1.8, hh * 0.2)
+
+    // handle
+    ctx.strokeStyle = '#1b5e20'
+    ctx.lineWidth   = s * 0.1
+    ctx.beginPath()
+    ctx.arc(hw * 0.92, hh * 0.15, hh * 0.32, -Math.PI * 0.5, Math.PI * 0.5)
+    ctx.stroke()
+
+    // steam
+    const steamA = 0.35 + 0.35 * Math.abs(Math.sin(t * 2.5))
+    ctx.strokeStyle = `rgba(27,94,32,${steamA})`
+    ctx.lineWidth   = s * 0.055
+    ctx.lineCap     = 'round'
+    for (let i = -1; i <= 1; i++) {
+      const sx = i * hw * 0.32
+      ctx.beginPath()
+      ctx.moveTo(sx, -hh * 0.4)
+      ctx.bezierCurveTo(sx + hw * 0.25, -hh * 0.7, sx - hw * 0.25, -hh * 0.95, sx, -hh * 1.2)
+      ctx.stroke()
+    }
+    ctx.restore()
+  }
+
+  function draw (ts) {
+    t = ts / 1000
+    ctx.save()
+    ctx.scale(dpr, dpr)
+
+    const W = CW, H = CH
+    const gw = state?.gridW || 22
+    const gh = state?.gridH || 13
+    const cw = W / gw
+    const ch = H / gh
+
+    // Background
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(0, 0, W, H)
+
+    // Grid lines
+    ctx.strokeStyle = '#d4edda'
+    ctx.lineWidth   = 1
+    for (let x = 1; x < gw; x++) { ctx.beginPath(); ctx.moveTo(x*cw,0); ctx.lineTo(x*cw,H); ctx.stroke() }
+    for (let y = 1; y < gh; y++) { ctx.beginPath(); ctx.moveTo(0,y*ch); ctx.lineTo(W,y*ch); ctx.stroke() }
+
+    // Grid border
+    ctx.strokeStyle = '#1b5e20'
+    ctx.lineWidth   = 3
+    ctx.strokeRect(1.5, 1.5, W - 3, H - 3)
+
+    if (state) {
+      // Beans
+      state.beans.forEach((b, i) => {
+        const bx    = b.x * cw + cw / 2
+        const by    = b.y * ch + ch / 2
+        const pulse = 1 + 0.1 * Math.sin(t * 2.2 + i * 1.3)
+        const r     = Math.min(cw, ch) * 0.26 * pulse
+
+        if (b.type === 'star') {
+          ctx.fillStyle  = '#e65100'
+          ctx.shadowBlur = 6 + 6 * Math.abs(Math.sin(t * 3 + i))
+          ctx.shadowColor = '#ff9800'
+          drawStar(bx, by, r * 1.15)
+          ctx.shadowBlur = 0
+        } else {
+          drawBean(bx, by, r * 0.7, r * 1.1, b.type === 'golden' ? '#f9a825' : '#2e7d32')
+        }
+      })
+
+      // Player (skip in waiting phase)
+      if (state.phase !== 'waiting') {
+        const px = state.player.x * cw + cw / 2
+        const py = state.player.y * ch + ch / 2
+        const bounce = Math.abs(Math.sin(t * 4)) * 1.8
+
+        // Multiplier glow
+        if (state.multActive) {
+          const a = 0.25 + 0.25 * Math.sin(t * 5)
+          ctx.strokeStyle = `rgba(249,168,37,${a})`
+          ctx.lineWidth   = 4
+          ctx.beginPath()
+          ctx.arc(px, py - bounce, Math.min(cw, ch) * 0.46, 0, Math.PI * 2)
+          ctx.stroke()
+        }
+
+        drawCup(px, py - bounce, Math.min(cw, ch) * 0.82)
+      }
+    }
+
+    ctx.restore()
+    requestAnimationFrame(draw)
+  }
+  requestAnimationFrame(draw)
+
+  /* ── State handler (display) ─────────────────────────────────────────────── */
+  function handleState (s) {
+    state = s
+    const url = `${s.publicUrl}/?code=${s.code}`
+    makeQRs(url)
+    document.getElementById('code-main').textContent = s.code
+    document.getElementById('code-side').textContent = `CODE: ${s.code}`
+
+    const hud     = document.getElementById('hud')
+    const hudMult = document.getElementById('hud-mult')
+    const sbMultR = document.getElementById('sb-mult-row')
+    const sbScore = document.getElementById('sb-score')
+    const sbTimer = document.getElementById('sb-timer')
+    const sbName  = document.getElementById('sb-name')
+
+    const mins = String(Math.floor(s.timeLeft / 60)).padStart(1,'0')
+    const secs = String(s.timeLeft % 60).padStart(2,'0')
+    const timeStr = `${mins}:${secs}`
+
+    sbScore.textContent = s.score
+    sbTimer.textContent = timeStr
+    sbName.textContent  = s.player.name || '—'
+
+    if (s.phase === 'waiting') {
+      setOverlay('ov-waiting')
+      hud.style.display = 'none'
+      sbMultR.style.display = 'none'
+
+    } else if (s.phase === 'countdown') {
+      setOverlay('ov-cd')
+      document.getElementById('cd-num').textContent  = s.countdown
+      document.getElementById('cd-name').textContent = s.player.name.toUpperCase()
+      hud.style.display = 'none'
+      sbMultR.style.display = 'none'
+
+    } else if (s.phase === 'playing') {
+      setOverlay(null)
+      hud.style.display = 'flex'
+      document.getElementById('hud-name').textContent  = s.player.name
+      document.getElementById('hud-score').textContent = `${s.score} pts`
+      document.getElementById('hud-timer').textContent = timeStr
+      hudMult.style.display  = s.multActive ? 'block' : 'none'
+      sbMultR.style.display  = s.multActive ? 'block' : 'none'
+
+    } else if (s.phase === 'results') {
+      setOverlay('ov-results')
+      hud.style.display = 'none'
+      document.getElementById('res-name-d').textContent  = s.player.name
+      document.getElementById('res-score-d').textContent = s.score
+      sbMultR.style.display = 'none'
+    }
+  }
+
+  function handleError () { /* display ignores errors */ }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════════
+   CONTROLLER
+   ══════════════════════════════════════════════════════════════════════════════ */
+if (MODE === 'controller') {
+
+  let holdTimer = null, holdDir = null
+
+  function startHold (dir) {
+    if (holdDir === dir) return
+    stopHold()
+    holdDir = dir
+    setDpPressed(dir, true)
+    sendMove(dir)
+    holdTimer = setInterval(() => sendMove(dir), 140)
+  }
+
+  function stopHold () {
+    if (holdTimer) { clearInterval(holdTimer); holdTimer = null }
+    if (holdDir) { setDpPressed(holdDir, false); holdDir = null }
+  }
+
+  function sendMove (dir) {
+    if (state?.phase === 'playing') send({ type: 'move', dir })
+  }
+
+  function setDpPressed (dir, on) {
+    const map = { up:'dp-up', down:'dp-down', left:'dp-left', right:'dp-right' }
+    document.getElementById(map[dir])?.classList.toggle('pressed', on)
+  }
+
+  // D-pad wiring
+  ;[['dp-up','up'],['dp-down','down'],['dp-left','left'],['dp-right','right']].forEach(([id,dir]) => {
+    const btn = document.getElementById(id)
+    const md = e => { e.preventDefault(); startHold(dir) }
+    const mu = e => { e.preventDefault(); stopHold() }
+    btn.addEventListener('mousedown', md)
+    btn.addEventListener('touchstart', md, { passive: false })
+    btn.addEventListener('mouseup',   mu)
+    btn.addEventListener('mouseleave', mu)
+    btn.addEventListener('touchend',   mu)
+    btn.addEventListener('touchcancel',mu)
+  })
+
+  // Keyboard (useful for testing on desktop)
+  const KEY = { ArrowUp:'up', ArrowDown:'down', ArrowLeft:'left', ArrowRight:'right', w:'up', s:'down', a:'left', d:'right' }
+  document.addEventListener('keydown', e => { const d = KEY[e.key]; if (d && !e.repeat) startHold(d) })
+  document.addEventListener('keyup',   e => { const d = KEY[e.key]; if (d && holdDir === d) stopHold() })
+
+  // Start button
+  document.getElementById('start-btn').addEventListener('click', () => {
+    const name = document.getElementById('name-input').value.trim()
+    send({ type: 'start', name })
+  })
+
+  /* ── ctrl screen switcher ─────────────────────────────────────────────────── */
+  function showCtrlScreen (which) {
+    ;['ctrl-waiting','ctrl-cd','ctrl-playing','ctrl-results','ctrl-error'].forEach(id => {
+      const el = document.getElementById(id)
+      el.style.display = (id === which) ? 'flex' : 'none'
+    })
+  }
+
+  /* ── State handler (controller) ──────────────────────────────────────────── */
+  function handleState (s) {
+    state = s
+
+    const mins    = String(Math.floor(s.timeLeft / 60)).padStart(1,'0')
+    const secs    = String(s.timeLeft % 60).padStart(2,'0')
+    const timeStr = `${mins}:${secs}`
+
+    document.getElementById('ctrl-score-hdr').textContent = `${s.score} pts`
+    document.getElementById('ctrl-timer-hdr').textContent = timeStr
+    const badge = document.getElementById('ctrl-mult-badge')
+    badge.style.display = s.multActive ? 'inline-block' : 'none'
+    if (s.multActive) badge.textContent = `✦ ×2 (${s.multLeft}s)`
+
+    if (s.phase === 'waiting') {
+      showCtrlScreen('ctrl-waiting')
+
+    } else if (s.phase === 'countdown') {
+      showCtrlScreen('ctrl-cd')
+      document.getElementById('ctrl-cd-num').textContent = s.countdown
+
+    } else if (s.phase === 'playing') {
+      showCtrlScreen('ctrl-playing')
+      document.getElementById('ctrl-score-big').textContent = s.score
+      const mb = document.getElementById('ctrl-mult-bar')
+      mb.style.display = s.multActive ? 'flex' : 'none'
+      if (s.multActive) mb.textContent = `✦ ×2 Boost — ${s.multLeft}s left`
+
+    } else if (s.phase === 'results') {
+      showCtrlScreen('ctrl-results')
+      stopHold()
+      document.getElementById('ctrl-res-score').textContent = s.score
+      document.getElementById('ctrl-res-msg').textContent   = 'New game starting soon...'
+    }
+  }
+
+  function handleError (m) {
+    showCtrlScreen('ctrl-error')
+    if (m.message === 'session_full') {
+      document.querySelector('#ctrl-error h2').textContent = 'Game in Progress'
+      document.querySelector('#ctrl-error p').textContent  = 'Someone is already playing.\nWait for the next round.'
+    }
+  }
+
+  showCtrlScreen('ctrl-waiting')
+}
+
+/* ── Connect ─────────────────────────────────────────────────────────────── */
+connect()
+</script>
+</body>
+</html>
