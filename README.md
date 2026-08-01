@@ -1,29 +1,36 @@
-# ☕ Coffee Bean Collector
+# 🏡 Landställekök (MVP)
 
-A café arcade game for a display screen + QR-code phone controller.
+Webbaserat single-page matlagningsspel inspirerat av time-management cooking games, satt i en svensk sommarstuga.
 
-## How it works
+## MVP-innehåll
 
-- **Display screen** – open `http://<server-ip>:3000` (no query params). Shows the game board and a live QR code each round.
-- **Player** – scans the QR code with their phone → enters name → taps **Start** → uses the D-pad to collect beans.
+- 1 spelbar karta
+- 1 spelbar måltid (frukost)
+- 3 recept för barn
+- 3 recept för vegetarianer
+- 3 recept för köttätare
+- Två gasplattor med låg/mellan/hög värme
+- Kolgrill med separat timing
+- Beställningar med tålamodsmätare
+- Begränsade resurser: vatten, ren disk, smutsig disk
+- Poäng + combo + kaosnivå
+- Enkel tutorial overlay
+- Enkla ljud via WebAudio (sizzle/disk/servering/fail)
 
-## Scoring
+## Spela lokalt
 
-| Item | Points |
-|------|--------|
-| Regular bean | 1 pt |
-| Golden bean | 5 pts |
-| ⭐ Star power-up | ×2 multiplier for 10 seconds |
+Alternativ 1 (enklast):
+- Öppna `/home/runner/work/gameplay/gameplay/public/index.html` direkt i browsern.
 
-## Setup
-
+Alternativ 2 (via Node-server):
 ```bash
 npm install
 npm start
 ```
+Öppna sedan `http://localhost:3000`.
 
-Then open `http://localhost:3000` on the display and scan the QR code on your phone.
+## Mål i rundan
 
-## Requirements
-
-- Node.js 18+
+- Servera rätt maträtt till rätt grupp innan tålamod tar slut.
+- Hantera disk och vatten så att köket inte korkar igen.
+- Undvik att kaosnivån når max.
