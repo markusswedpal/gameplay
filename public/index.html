@@ -2,1006 +2,732 @@
 <html lang="sv">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Landställekök – Iteration 2</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Cookin' Rush 🍳</title>
   <style>
-    :root {
-      --bg: #f4efe1;
-      --panel: #fff9ec;
-      --ink: #2c3b2f;
-      --accent: #c57139;
-      --good: #3f7d4a;
-      --warn: #d2a024;
-      --bad: #b14f3f;
-      --line: #d7cdb5;
-      --sky: #c8e8ff;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      background: radial-gradient(circle at top, #fff8e9 0%, var(--bg) 65%);
-      color: var(--ink);
-      font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
-    }
-    .app {
-      max-width: 1320px;
-      margin: 0 auto;
-      min-height: 100vh;
-      padding: 14px;
-      display: grid;
-      grid-template-columns: 360px 1fr;
-      gap: 12px;
-    }
-    .panel {
-      background: var(--panel);
-      border: 2px solid var(--line);
-      border-radius: 14px;
-      padding: 12px;
-      box-shadow: 0 4px 16px rgba(60, 45, 20, 0.08);
-    }
-    h1, h2, h3, p { margin: 0; }
-    .left { display: grid; gap: 10px; align-content: start; }
-    .muted { font-size: 11px; opacity: .76; }
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none}
+    html,body{width:100%;height:100%;overflow:hidden;background:#111;font-family:'Segoe UI',system-ui,sans-serif}
 
-    .scene {
-      height: 96px;
-      border-radius: 12px;
-      border: 1px solid #b8d6ea;
-      background: linear-gradient(#d7efff 0%, #bde3ff 68%, #8ec2d8 69%, #89b95a 100%);
-      position: relative;
-      overflow: hidden;
-      margin-top: 8px;
+    /* ── App shell ── */
+    #app{
+      width:100%;height:100vh;max-width:480px;margin:0 auto;
+      display:flex;flex-direction:column;
+      background:linear-gradient(160deg,#1a0a00 0%,#3d1a00 40%,#5c2800 100%);
+      position:relative;overflow:hidden;
     }
-    .sun {
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      background: #ffd96d;
-      position: absolute;
-      top: 14px;
-      right: 26px;
-      box-shadow: 0 0 0 0 rgba(255, 220, 108, .4);
-      animation: pulse 2.6s infinite;
-    }
-    .cloud {
-      position: absolute;
-      top: 18px;
-      left: -90px;
-      width: 84px;
-      height: 26px;
-      background: rgba(255, 255, 255, .9);
-      border-radius: 999px;
-      animation: cloud 16s linear infinite;
-    }
-    .cloud::before, .cloud::after {
-      content: "";
-      position: absolute;
-      background: rgba(255,255,255,.9);
-      border-radius: 50%;
-    }
-    .cloud::before { width: 28px; height: 28px; left: 8px; top: -12px; }
-    .cloud::after { width: 24px; height: 24px; right: 10px; top: -8px; }
-    .cloud.c2 { top: 40px; animation-duration: 22s; animation-delay: -10s; opacity: .8; }
-    .water-wave {
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 20px;
-      height: 6px;
-      background: repeating-linear-gradient(90deg, rgba(255,255,255,.2) 0 14px, rgba(111,169,194,.3) 14px 28px);
-      animation: wave 1.4s linear infinite;
-    }
-    @keyframes pulse {
-      0% { box-shadow: 0 0 0 0 rgba(255, 220, 108, .4); transform: scale(1); }
-      70% { box-shadow: 0 0 0 18px rgba(255,220,108,0); transform: scale(1.05); }
-      100% { box-shadow: 0 0 0 0 rgba(255,220,108,0); transform: scale(1); }
-    }
-    @keyframes cloud { from { transform: translateX(0);} to { transform: translateX(520px);} }
-    @keyframes wave { from { background-position-x: 0; } to { background-position-x: 28px; } }
-
-    .hud-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; font-size: 14px; }
-    .pill { padding: 7px 8px; border-radius: 8px; background: #f3ead6; }
-    .meter { margin-top: 10px; }
-    .meter label { font-size: 12px; display: block; margin-bottom: 4px; }
-    .bar { height: 10px; border-radius: 999px; background: #e8deca; overflow: hidden; }
-    .bar > i { display: block; height: 100%; width: 0%; background: var(--good); transition: width .15s linear, background .2s; }
-
-    .meal-list { display: grid; gap: 8px; margin-top: 10px; }
-    .meal-card {
-      border: 1px solid #dbcdb1;
-      border-radius: 10px;
-      background: #fff;
-      padding: 8px;
-      display: grid;
-      gap: 6px;
-      font-size: 12px;
-    }
-    .meal-card.active { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(197,113,57,.25); }
-    .meal-top { display: flex; justify-content: space-between; align-items: baseline; }
-    .stars { letter-spacing: .08em; color: #d09b1f; }
-
-    .orders { display: grid; gap: 8px; max-height: 280px; overflow: auto; margin-top: 8px; }
-    .order {
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 8px;
-      background: #fff;
-      font-size: 12px;
-      transition: transform .15s ease;
-    }
-    .order.critical { transform: translateX(2px); }
-    .order strong { font-size: 13px; }
-
-    .map { display: grid; grid-template-rows: auto auto 1fr; gap: 10px; }
-    .zone-title { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; opacity: .75; }
-    .stations { display: grid; grid-template-columns: repeat(3, minmax(160px, 1fr)); gap: 10px; }
-    .station {
-      border: 2px solid #dacfb6;
-      border-radius: 12px;
-      background: #fffdf6;
-      padding: 9px;
-      display: grid;
-      gap: 7px;
-      min-height: 160px;
-      position: relative;
-      transition: transform .18s ease, box-shadow .18s ease;
-    }
-    .station.hot {
-      box-shadow: 0 0 0 2px rgba(210, 111, 52, .15), inset 0 0 28px rgba(255, 178, 121, .24);
-      transform: translateY(-1px);
-    }
-    .station.risk {
-      animation: riskshake .35s linear infinite;
-      border-color: #d89d70;
-    }
-    @keyframes riskshake {
-      0% { transform: translateX(0); }
-      25% { transform: translateX(1px); }
-      50% { transform: translateX(-1px); }
-      75% { transform: translateX(1px); }
-      100% { transform: translateX(0); }
-    }
-    .flame {
-      position: absolute;
-      right: 8px;
-      top: 8px;
-      font-size: 18px;
-      opacity: 0;
-      transform: scale(.7);
-      transition: all .15s;
-    }
-    .station.hot .flame { opacity: 1; transform: scale(1); }
-    button, select {
-      border: 1px solid #c9bca0;
-      border-radius: 8px;
-      background: #fff;
-      color: var(--ink);
-      padding: 6px 8px;
-      font-size: 12px;
-    }
-    button:hover { background: #f8f0de; cursor: pointer; }
-    button:disabled { opacity: .45; cursor: not-allowed; }
-    .actions { display: grid; gap: 6px; }
-    .row { display: flex; gap: 6px; align-items: center; }
-    .grow { flex: 1; }
-    .ready-list {
-      border: 1px dashed #cdbd9d;
-      border-radius: 10px;
-      padding: 8px;
-      min-height: 80px;
-      display: grid;
-      gap: 6px;
-      background: #fff;
-      max-height: 140px;
-      overflow: auto;
+    #app::before{
+      content:'';position:absolute;inset:0;
+      background:
+        radial-gradient(ellipse at 20% 0%,rgba(255,120,30,.18) 0%,transparent 55%),
+        radial-gradient(ellipse at 80% 0%,rgba(255,200,50,.14) 0%,transparent 50%);
+      pointer-events:none;
     }
 
-    .overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(22, 20, 14, .68);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 99;
-      padding: 16px;
-    }
-    .overlay.active { display: flex; }
-    .card {
-      width: min(740px, 96vw);
-      background: #fff;
-      border-radius: 16px;
-      border: 2px solid #decfb2;
-      padding: 18px;
-      display: grid;
-      gap: 10px;
-    }
-    .card h2 { font-size: 22px; }
-    .result { font-size: 20px; font-weight: 700; }
+    /* ── Timer bar ── */
+    #timer-bar-wrap{height:6px;background:rgba(0,0,0,.5);flex-shrink:0;position:relative;z-index:2}
+    #timer-bar{height:100%;width:100%;transition:width .9s linear,background .5s;border-radius:0 3px 3px 0}
 
-    @media (max-width: 1020px) {
-      .app { grid-template-columns: 1fr; }
-      .stations { grid-template-columns: repeat(2, minmax(150px, 1fr)); }
+    /* ── HUD ── */
+    #hud{
+      display:flex;align-items:center;justify-content:space-between;
+      padding:6px 10px;flex-shrink:0;gap:6px;position:relative;z-index:2;
     }
+    .hud-chip{
+      display:flex;align-items:center;gap:4px;
+      background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.12);
+      border-radius:20px;padding:4px 10px;font-size:13px;color:#fff;font-weight:700;
+    }
+    #combo-chip{
+      background:linear-gradient(135deg,#ff6b35,#f7c231);color:#fff;
+      border-radius:20px;padding:4px 10px;font-size:13px;font-weight:900;
+      display:none;animation:pop .35s ease;white-space:nowrap;
+    }
+    @keyframes pop{0%{transform:scale(.5);opacity:0}65%{transform:scale(1.25)}100%{transform:scale(1);opacity:1}}
+
+    /* ── Customer queue ── */
+    #customer-area{
+      flex-shrink:0;padding:6px 8px 4px;
+      display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;
+      min-height:108px;align-items:flex-start;position:relative;z-index:2;
+    }
+    #customer-area::-webkit-scrollbar{display:none}
+
+    .cust-card{
+      flex-shrink:0;width:82px;
+      background:rgba(255,255,255,.93);border-radius:14px;
+      padding:6px 5px;display:flex;flex-direction:column;align-items:center;gap:3px;
+      border:2px solid rgba(255,255,255,.55);
+      transition:transform .15s,opacity .4s;cursor:default;
+    }
+    .cust-card.leaving{opacity:0;transform:scale(.8) translateY(-12px)}
+    .cust-card.failed{background:rgba(255,80,80,.2);border-color:#ff5555}
+    .cust-card.served{background:rgba(80,200,80,.2);border-color:#44cc44}
+    .cust-avatar{font-size:26px;line-height:1}
+    .cust-order{font-size:22px;line-height:1}
+    .pat-wrap{width:100%;height:5px;background:#ddd;border-radius:3px;overflow:hidden}
+    .pat-fill{height:100%;border-radius:3px;transition:width .25s linear,background .25s}
+    .cust-coins{font-size:9px;font-weight:700;color:#996600;background:#ffd70022;border-radius:8px;padding:1px 5px}
+
+    /* ── Stations ── */
+    #stations-area{
+      flex-shrink:0;padding:4px 8px 4px;
+      display:flex;gap:8px;justify-content:center;position:relative;z-index:2;
+    }
+    .station{
+      flex:1;max-width:144px;min-height:118px;
+      background:rgba(255,255,255,.88);border-radius:16px;
+      border:3px solid rgba(255,255,255,.5);
+      padding:9px 7px;display:flex;flex-direction:column;align-items:center;gap:5px;
+      cursor:pointer;transition:transform .12s,box-shadow .15s,border-color .15s;
+      position:relative;
+    }
+    .station:active{transform:scale(.95)}
+    .station.busy{border-color:#ff9900;box-shadow:0 0 14px rgba(255,153,0,.45)}
+    .station.ready{
+      border-color:#44ee44;
+      box-shadow:0 0 18px rgba(68,238,68,.75);
+      animation:readyGlow .7s ease-in-out infinite alternate;
+    }
+    @keyframes readyGlow{from{box-shadow:0 0 12px rgba(68,238,68,.55)}to{box-shadow:0 0 24px rgba(68,238,68,1)}}
+    .station.locked{opacity:.45;pointer-events:none}
+    .st-icon{font-size:30px;line-height:1}
+    .st-name{font-size:9px;font-weight:700;color:#777;text-transform:uppercase;letter-spacing:.06em}
+    .st-dish{font-size:24px;line-height:1}
+    .prg-wrap{width:100%;height:7px;background:#e0e0e0;border-radius:4px;overflow:hidden}
+    .prg-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,#ff6b35,#ffd700);transition:width .1s linear}
+    .st-eta{font-size:9px;color:#999}
+    .st-ready-lbl{font-size:9px;font-weight:900;color:#228822;text-transform:uppercase;letter-spacing:.05em}
+    .st-idle-hint{font-size:9px;color:#bbb;text-align:center;margin-top:2px}
+
+    /* ── Ingredients ── */
+    #ingr-area{
+      flex:1;display:flex;flex-direction:column;
+      padding:4px 8px 10px;gap:4px;
+      background:rgba(0,0,0,.28);position:relative;z-index:2;
+      overflow:hidden;min-height:0;
+    }
+    .ingr-label{font-size:9px;color:rgba(255,255,255,.65);text-transform:uppercase;letter-spacing:.08em;font-weight:700;flex-shrink:0}
+    .ingr-grid{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;flex:1;align-content:center}
+    .ingr-btn{
+      background:rgba(255,255,255,.92);border:none;border-radius:14px;
+      padding:8px 11px;display:flex;flex-direction:column;align-items:center;gap:2px;
+      cursor:pointer;transition:transform .12s,opacity .2s,box-shadow .15s;
+      min-width:68px;max-width:90px;flex:1;
+    }
+    .ingr-btn:active{transform:scale(.88)}
+    .ingr-btn.urgent{box-shadow:0 0 10px rgba(255,80,0,.75);border:2px solid #ff5500}
+    .ingr-btn.busy{opacity:.4}
+    .ingr-emoji{font-size:26px;line-height:1}
+    .ingr-name{font-size:9px;color:#555;font-weight:600}
+    .ingr-st{font-size:8px;color:#888}
+    .ingr-coins{font-size:8px;color:#886600;font-weight:700}
+
+    /* ── Floating popups ── */
+    .float-pop{
+      position:absolute;font-size:18px;font-weight:900;pointer-events:none;
+      color:#ffd700;text-shadow:0 2px 5px rgba(0,0,0,.6);
+      animation:floatUp 1.1s ease forwards;z-index:80;
+    }
+    @keyframes floatUp{0%{transform:translate(-50%,-50%) scale(1);opacity:1}100%{transform:translate(-50%,-120px) scale(.75);opacity:0}}
+    #combo-blast{
+      position:absolute;top:38%;left:50%;transform:translate(-50%,-50%);
+      font-size:36px;font-weight:900;color:#ffd700;
+      text-shadow:0 0 24px rgba(255,215,0,.9),0 3px 8px rgba(0,0,0,.6);
+      pointer-events:none;display:none;z-index:90;text-align:center;line-height:1.2;
+      animation:comboBurst .5s ease;
+    }
+    @keyframes comboBurst{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}60%{transform:translate(-50%,-50%) scale(1.2)}100%{transform:translate(-50%,-50%) scale(1);opacity:1}}
+
+    /* ── Overlays ── */
+    .overlay{
+      position:absolute;inset:0;background:rgba(0,0,0,.78);
+      display:flex;align-items:center;justify-content:center;
+      z-index:100;padding:16px;
+    }
+    .ol-card{
+      background:#fffdf6;border-radius:24px;padding:22px 20px;
+      width:100%;max-width:360px;display:flex;flex-direction:column;
+      align-items:center;gap:12px;text-align:center;
+      box-shadow:0 8px 40px rgba(0,0,0,.4);
+    }
+    .ol-emoji{font-size:54px;line-height:1}
+    .ol-title{font-size:26px;font-weight:900;color:#2c1a00}
+    .ol-sub{font-size:13px;color:#886644;line-height:1.5}
+    .ol-stats{font-size:13px;color:#555;line-height:2;text-align:left;width:100%;background:#f5ede0;border-radius:12px;padding:10px 14px}
+    .big-btn{
+      width:100%;background:linear-gradient(135deg,#ff6b35,#f7c231);
+      color:#fff;border:none;border-radius:14px;
+      padding:14px;font-size:17px;font-weight:900;cursor:pointer;
+      transition:transform .1s,box-shadow .1s;
+      box-shadow:0 4px 16px rgba(255,107,53,.4);
+      letter-spacing:.02em;
+    }
+    .big-btn:active{transform:scale(.96)}
+    .big-btn.shop{background:linear-gradient(135deg,#667eea,#764ba2);box-shadow:0 4px 16px rgba(102,126,234,.4)}
+    .big-btn.ghost{background:rgba(100,80,50,.12);color:#886633;box-shadow:none}
+
+    /* ── Shop ── */
+    .shop-coins-row{font-size:15px;color:#664400;font-weight:700;background:#fff3cc;border-radius:10px;padding:6px 14px}
+    .upg-list{display:flex;flex-direction:column;gap:8px;width:100%;max-height:52vh;overflow-y:auto;scrollbar-width:thin}
+    .upg-item{display:flex;align-items:center;gap:10px;background:#f9f3e8;border-radius:12px;padding:9px 10px}
+    .upg-ico{font-size:22px}
+    .upg-info{flex:1;text-align:left}
+    .upg-name{font-size:12px;font-weight:700;color:#332200}
+    .upg-desc{font-size:10px;color:#998866}
+    .upg-lvl{font-size:10px;color:#cc6600;font-weight:700;margin-top:1px}
+    .upg-btn{background:#ffd700;border:none;border-radius:10px;padding:6px 10px;font-size:11px;font-weight:700;cursor:pointer;color:#7a5900;white-space:nowrap;transition:opacity .15s}
+    .upg-btn:disabled{opacity:.35;cursor:not-allowed}
   </style>
 </head>
 <body>
-  <div class="app">
-    <aside class="left">
-      <section class="panel">
-        <h1>🏡 Landställekök</h1>
-        <p class="muted" id="mealTitle">Välj måltid</p>
-        <div class="scene" aria-hidden="true">
-          <div class="sun"></div>
-          <div class="cloud"></div>
-          <div class="cloud c2"></div>
-          <div class="water-wave"></div>
-        </div>
-        <div class="hud-grid" id="hud"></div>
-        <div class="meter">
-          <label>Kaosnivå</label>
-          <div class="bar"><i id="chaosBar"></i></div>
-        </div>
-      </section>
+<div id="app">
+  <div id="timer-bar-wrap"><div id="timer-bar"></div></div>
+  <div id="hud">
+    <div class="hud-chip">💰 <span id="hud-coins">0</span></div>
+    <div class="hud-chip">⏱ <span id="hud-time">90</span>s</div>
+    <div id="combo-chip">🔥 COMBO x<span id="combo-num">2</span>!</div>
+  </div>
+  <div id="customer-area"></div>
+  <div id="stations-area"></div>
+  <div id="ingr-area">
+    <div class="ingr-label">👆 Tryck på ingrediens för att laga</div>
+    <div class="ingr-grid" id="ingr-grid"></div>
+  </div>
+  <div id="combo-blast"></div>
 
-      <section class="panel">
-        <h2>Måltider & progression</h2>
-        <p class="muted">Lås upp nästa pass via poäng/stjärnor.</p>
-        <div class="meal-list" id="mealList"></div>
-      </section>
-
-      <section class="panel">
-        <h2>Aktiva beställningar</h2>
-        <div class="orders" id="orders"></div>
-      </section>
-
-      <section class="panel">
-        <h2>Tutorial</h2>
-        <p class="muted">Flöde: ingredienser → tillagning → servering → disk → vatten.</p>
-      </section>
-    </aside>
-
-    <main class="map">
-      <section class="panel">
-        <div class="zone-title">Utomhuskök</div>
-        <div class="stations">
-          <article class="station" id="gas1"></article>
-          <article class="station" id="gas2"></article>
-          <article class="station" id="grill"></article>
-        </div>
-      </section>
-
-      <section class="panel">
-        <div class="zone-title">Inomhus + logistik</div>
-        <div class="stations">
-          <article class="station" id="pantry"></article>
-          <article class="station" id="fridge"></article>
-          <article class="station" id="table"></article>
-          <article class="station" id="dish"></article>
-          <article class="station" id="water"></article>
-          <article class="station">
-            <h3>🍽️ Klara rätter</h3>
-            <div class="ready-list" id="readyMeals"></div>
-          </article>
-        </div>
-      </section>
-
-      <section class="panel">
-        <div class="zone-title">Logg</div>
-        <div id="log" class="muted"></div>
-      </section>
-    </main>
+  <!-- Start overlay -->
+  <div class="overlay" id="ov-start">
+    <div class="ol-card">
+      <div class="ol-emoji">🍳</div>
+      <div class="ol-title">Cookin' Rush!</div>
+      <div class="ol-sub">Tryck på ingredienser för att laga mat.<br>Tryck på klara rätter för att servera kunder.<br>Tjäna mynt och uppgradera ditt kök!</div>
+      <button class="big-btn" id="btn-start">🚀 Starta!</button>
+    </div>
   </div>
 
-  <div class="overlay active" id="tutorialOverlay">
-    <div class="card">
-      <h2 id="tutorialTitle"></h2>
-      <p id="tutorialBody"></p>
-      <div class="row">
-        <button id="tutorialSkip">Hoppa över</button>
-        <button id="tutorialNext" class="grow">Nästa</button>
+  <!-- Result overlay -->
+  <div class="overlay" id="ov-result" style="display:none">
+    <div class="ol-card">
+      <div class="ol-emoji" id="res-emoji">⭐</div>
+      <div class="ol-title" id="res-title">Runda klar!</div>
+      <div class="ol-stats" id="res-stats"></div>
+      <button class="big-btn shop" id="btn-shop">🛒 Uppgradera kök</button>
+      <button class="big-btn" id="btn-again">▶️ Spela igen</button>
+    </div>
+  </div>
+
+  <!-- Shop overlay -->
+  <div class="overlay" id="ov-shop" style="display:none">
+    <div class="ol-card">
+      <div class="ol-title">🛒 Kökuppgradering</div>
+      <div class="shop-coins-row">💰 Tillgängliga mynt: <span id="shop-coins">0</span></div>
+      <div class="upg-list" id="upg-list"></div>
+      <button class="big-btn ghost" id="btn-shop-close">✅ Klar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict'
+
+// ── Data ─────────────────────────────────────────────────────────────────────
+
+const RECIPES = [
+  { id:'burger',  emoji:'🍔', name:'Burgare',  station:'grill', cookSec:7,  coins:15 },
+  { id:'pizza',   emoji:'🍕', name:'Pizza',    station:'oven',  cookSec:11, coins:22 },
+  { id:'soup',    emoji:'🍜', name:'Soppa',    station:'pan',   cookSec:5,  coins:10 },
+  { id:'taco',    emoji:'🌮', name:'Taco',     station:'pan',   cookSec:6,  coins:13 },
+  { id:'chicken', emoji:'🍗', name:'Kyckling', station:'grill', cookSec:9,  coins:18 },
+]
+
+const STATIONS = [
+  { id:'pan',   emoji:'🍳', name:'Panna',  types:['pan'] },
+  { id:'grill', emoji:'🔥', name:'Grill',  types:['grill'] },
+  { id:'oven',  emoji:'🫕', name:'Ugn',    types:['oven'] },
+]
+
+const AVATARS = ['👦','👧','👨','👩','👴','👵','🧑','👱','🧒','🤵','👮','🧑‍🍳']
+
+const UPGRADES = [
+  { id:'panSpd',   icon:'🍳', name:'Snabbare panna',   desc:'−20% tillagningstid per nivå (panna)',  key:'panSpd',   costs:[50,120,220] },
+  { id:'grillSpd', icon:'🔥', name:'Snabbare grill',   desc:'−20% tillagningstid per nivå (grill)',  key:'grillSpd', costs:[50,120,220] },
+  { id:'ovenSpd',  icon:'🫕', name:'Snabbare ugn',     desc:'−20% tillagningstid per nivå (ugn)',    key:'ovenSpd',  costs:[55,130,240] },
+  { id:'patience', icon:'😊', name:'Mer tålamod',      desc:'+25% kundtålamod per nivå',             key:'patience', costs:[40, 90,160] },
+  { id:'coinMult', icon:'💰', name:'Myntbonus',        desc:'+30% myntintjäning per nivå',           key:'coinMult', costs:[80,180,340] },
+]
+
+const GAME_SECS = 90
+const MAX_CUSTS = 4
+const COMBO_WIN = 3.5   // seconds between serves to keep combo alive
+
+// ── State ─────────────────────────────────────────────────────────────────────
+
+let G = {
+  phase: 'menu',
+  coins: 0,
+  timeLeft: GAME_SECS,
+  customers: [],
+  stMap: {},   // station-id → station runtime object
+  combo: 0,
+  comboTimer: 0,
+  spawnCooldown: 0,
+  round: { coins:0, served:0, failed:0 },
+  upg: { panSpd:0, grillSpd:0, ovenSpd:0, patience:0, coinMult:0 },
+  custId: 0,
+}
+let raf = null
+let lastTs = null
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+
+const $ = id => document.getElementById(id)
+const rand = n => Math.floor(Math.random() * n)
+const pick = a => a[rand(a.length)]
+const clamp = (v,lo,hi) => Math.max(lo, Math.min(hi, v))
+
+function spdMult(stationType) {
+  const lvl = { pan: G.upg.panSpd, grill: G.upg.grillSpd, oven: G.upg.ovenSpd }[stationType] || 0
+  return Math.pow(0.80, lvl)
+}
+function coinMult() { return 1 + G.upg.coinMult * 0.30 }
+function patienceMult() { return 1 + G.upg.patience * 0.25 }
+
+function cookTime(recipe) { return recipe.cookSec * spdMult(recipe.station) }
+function custPatience() { return (18 + rand(12)) * patienceMult() }
+
+// ── Audio ─────────────────────────────────────────────────────────────────────
+
+const Sfx = (() => {
+  let ctx
+  function getCtx() {
+    if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)()
+    return ctx
+  }
+  function tone(type, freq, dur, gain = 0.04) {
+    try {
+      const c = getCtx()
+      const o = c.createOscillator()
+      const g = c.createGain()
+      o.type = type; o.frequency.value = freq
+      g.gain.value = gain
+      o.connect(g); g.connect(c.destination)
+      o.start()
+      g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + dur)
+      o.stop(c.currentTime + dur)
+    } catch (_) {}
+  }
+  return {
+    start()  { tone('triangle', 440, .15, .06); setTimeout(() => tone('triangle', 660, .12, .04), 100) },
+    cook()   { tone('sawtooth', 180, .08, .025) },
+    serve()  { tone('square', 800, .06, .04); setTimeout(() => tone('square', 1050, .09, .03), 55) },
+    combo()  { tone('triangle', 700, .1, .06); setTimeout(() => tone('triangle', 900, .1, .04), 70); setTimeout(() => tone('triangle', 1100, .12, .05), 140) },
+    fail()   { tone('sine', 160, .22, .05) },
+    buy()    { tone('triangle', 600, .1, .05) },
+  }
+})()
+
+// ── Game logic ────────────────────────────────────────────────────────────────
+
+function startGame() {
+  G.phase = 'playing'
+  G.timeLeft = GAME_SECS
+  G.customers = []
+  G.combo = 0
+  G.comboTimer = 0
+  G.spawnCooldown = 0
+  G.round = { coins:0, served:0, failed:0 }
+  G.custId = 0
+  G.stMap = {}
+  STATIONS.forEach(def => { G.stMap[def.id] = { def, cooking: null, ready: null } })
+
+  $('ov-start').style.display = 'none'
+  $('ov-result').style.display = 'none'
+  $('customer-area').innerHTML = ''
+  $('combo-chip').style.display = 'none'
+  $('combo-blast').style.display = 'none'
+
+  buildStationCards()
+  buildIngredientGrid()
+  spawnCustomer()
+  spawnCustomer()
+
+  Sfx.start()
+  lastTs = null
+  if (raf) cancelAnimationFrame(raf)
+  raf = requestAnimationFrame(tick)
+}
+
+function endGame() {
+  G.phase = 'ended'
+  if (raf) { cancelAnimationFrame(raf); raf = null }
+  const s = G.round.served
+  $('res-emoji').textContent = s >= 10 ? '🏆' : s >= 6 ? '⭐' : s >= 3 ? '🙂' : '😅'
+  $('res-title').textContent = s >= 6 ? 'Bra jobbat!' : s >= 3 ? 'Inte illa!' : 'Prova igen!'
+  $('res-stats').innerHTML =
+    `💰 Mynt denna runda: <strong>${G.round.coins}</strong><br>` +
+    `🍽 Serverade: <strong>${G.round.served}</strong><br>` +
+    `😤 Missade: <strong>${G.round.failed}</strong><br>` +
+    `💰 Totalt sparade: <strong>${G.coins}</strong>`
+  $('ov-result').style.display = 'flex'
+}
+
+// ── Tick ─────────────────────────────────────────────────────────────────────
+
+function tick(ts) {
+  if (G.phase !== 'playing') return
+  if (!lastTs) lastTs = ts
+  const dt = Math.min(0.1, (ts - lastTs) / 1000)
+  lastTs = ts
+
+  // Timer
+  G.timeLeft = Math.max(0, G.timeLeft - dt)
+
+  // Combo timeout
+  if (G.combo > 0) {
+    G.comboTimer -= dt
+    if (G.comboTimer <= 0) { G.combo = 0; $('combo-chip').style.display = 'none' }
+  }
+
+  // Customer patience
+  G.customers.forEach(c => {
+    if (c.status !== 'waiting') return
+    c.patience -= dt
+    if (c.patience <= 0) {
+      c.patience = 0; c.status = 'failed'
+      G.round.failed++; G.combo = 0
+      $('combo-chip').style.display = 'none'
+      Sfx.fail()
+      updateCustCard(c)
+      setTimeout(() => removeCust(c.id), 1400)
+    }
+  })
+
+  // Cooking progress
+  Object.values(G.stMap).forEach(st => {
+    if (!st.cooking) return
+    st.cooking.elapsed += dt
+    if (Math.random() < dt * 0.6) Sfx.cook()
+    if (st.cooking.elapsed >= st.cooking.total && !st.cooking.done) {
+      st.cooking.done = true
+      st.ready = { recipe: st.cooking.recipe }
+      st.cooking = null
+    }
+    updateStationCard(st)
+  })
+
+  // Customer spawn
+  const activeCount = G.customers.filter(c => c.status === 'waiting').length
+  const spawnInterval = Math.max(5, 11 - (GAME_SECS - G.timeLeft) * 0.07)
+  G.spawnCooldown -= dt
+  if (G.spawnCooldown <= 0 && activeCount < MAX_CUSTS) {
+    G.spawnCooldown = spawnInterval
+    spawnCustomer()
+  }
+
+  // HUD
+  updateHud()
+  // Customer bars (lightweight — just update DOM fill widths)
+  G.customers.filter(c => c.status === 'waiting').forEach(c => {
+    const el = $(`cust-${c.id}`)
+    if (!el) return
+    const pct = Math.round(clamp(c.patience / c.patienceMax, 0, 1) * 100)
+    const fill = el.querySelector('.pat-fill')
+    if (fill) {
+      fill.style.width = pct + '%'
+      fill.style.background = pct > 55 ? '#44cc44' : pct > 25 ? '#ffaa00' : '#ff4444'
+    }
+  })
+  // Highlight urgent ingredient buttons
+  updateIngrUrgency()
+
+  if (G.timeLeft <= 0) { endGame(); return }
+  raf = requestAnimationFrame(tick)
+}
+
+// ── Customers ────────────────────────────────────────────────────────────────
+
+function spawnCustomer() {
+  const recipe = pick(RECIPES)
+  const patience = custPatience()
+  const c = { id: ++G.custId, avatar: pick(AVATARS), recipe, patience, patienceMax: patience, status: 'waiting' }
+  G.customers.push(c)
+  const area = $('customer-area')
+  const el = document.createElement('div')
+  el.className = 'cust-card'
+  el.id = `cust-${c.id}`
+  el.innerHTML = custHtml(c)
+  area.appendChild(el)
+}
+
+function custHtml(c) {
+  const pct = Math.round(clamp(c.patience / c.patienceMax, 0, 1) * 100)
+  const col = pct > 55 ? '#44cc44' : pct > 25 ? '#ffaa00' : '#ff4444'
+  const earn = Math.round(c.recipe.coins * coinMult())
+  return `
+    <div class="cust-avatar">${c.avatar}</div>
+    <div class="cust-order">${c.recipe.emoji}</div>
+    <div class="pat-wrap"><div class="pat-fill" style="width:${pct}%;background:${col}"></div></div>
+    <div class="cust-coins">+${earn}💰</div>
+  `
+}
+
+function updateCustCard(c) {
+  const el = $(`cust-${c.id}`)
+  if (!el) return
+  if (c.status === 'served') {
+    el.classList.add('served')
+    el.innerHTML = `<div style="font-size:28px">😄</div><div style="font-size:10px;color:#226622;font-weight:700">Tack!</div>`
+  } else if (c.status === 'failed') {
+    el.classList.add('failed')
+    el.innerHTML = `<div style="font-size:28px">😤</div><div style="font-size:10px;color:#cc2222;font-weight:700">Gick!</div>`
+  }
+}
+
+function removeCust(id) {
+  const el = $(`cust-${id}`)
+  if (el) {
+    el.classList.add('leaving')
+    setTimeout(() => el.remove(), 420)
+  }
+  const i = G.customers.findIndex(c => c.id === id)
+  if (i !== -1) G.customers.splice(i, 1)
+}
+
+// ── Stations ─────────────────────────────────────────────────────────────────
+
+function buildStationCards() {
+  const area = $('stations-area')
+  area.innerHTML = ''
+  STATIONS.forEach(def => {
+    const el = document.createElement('div')
+    el.className = 'station'
+    el.id = `st-${def.id}`
+    el.innerHTML = stHtml(G.stMap[def.id])
+    el.onclick = () => onStationTap(def.id)
+    area.appendChild(el)
+  })
+}
+
+function stHtml(st) {
+  const { def, cooking, ready } = st
+  if (ready) {
+    return `
+      <div class="st-icon">${def.emoji}</div>
+      <div class="st-name">${def.name}</div>
+      <div class="st-dish">${ready.recipe.emoji}</div>
+      <div class="prg-wrap"><div class="prg-fill" style="width:100%"></div></div>
+      <div class="st-ready-lbl">✅ Klar! Tryck för servering</div>
+    `
+  }
+  if (cooking) {
+    const pct = Math.min(100, (cooking.elapsed / cooking.total) * 100)
+    const eta = Math.max(0, cooking.total - cooking.elapsed).toFixed(1)
+    return `
+      <div class="st-icon">${def.emoji}</div>
+      <div class="st-name">${def.name}</div>
+      <div class="st-dish">${cooking.recipe.emoji}</div>
+      <div class="prg-wrap"><div class="prg-fill" style="width:${pct}%"></div></div>
+      <div class="st-eta">${eta}s kvar</div>
+    `
+  }
+  const items = RECIPES.filter(r => def.types.includes(r.station)).map(r => r.emoji).join(' ')
+  return `
+    <div class="st-icon">${def.emoji}</div>
+    <div class="st-name">${def.name}</div>
+    <div class="st-idle-hint">${items}</div>
+  `
+}
+
+function updateStationCard(st) {
+  const el = $(`st-${st.def.id}`)
+  if (!el) return
+  el.innerHTML = stHtml(st)
+  el.className = `station${st.ready ? ' ready' : st.cooking ? ' busy' : ''}`
+}
+
+function onStationTap(stId) {
+  if (G.phase !== 'playing') return
+  const st = G.stMap[stId]
+  if (!st || !st.ready) return
+  const dish = st.ready.recipe
+  // Find most-urgent waiting customer who wants this dish
+  const matches = G.customers.filter(c => c.status === 'waiting' && c.recipe.id === dish.id)
+  if (!matches.length) {
+    // Wasted
+    st.ready = null
+    updateStationCard(st)
+    floatText('Ingen kund! 😕', `st-${stId}`, '#ff8888')
+    return
+  }
+  matches.sort((a, b) => a.patience - b.patience)
+  const cust = matches[0]
+  const pRatio = clamp(cust.patience / cust.patienceMax, 0, 1)
+
+  // Combo
+  const now = Date.now()
+  if (G.combo > 0 && G.comboTimer > 0) { G.combo++ }
+  else { G.combo = 1 }
+  G.comboTimer = COMBO_WIN
+
+  const comboBonus = 1 + (G.combo - 1) * 0.15
+  const earned = Math.round(dish.coins * coinMult() * comboBonus * (0.45 + 0.55 * pRatio))
+  G.coins += earned; G.round.coins += earned; G.round.served++
+  cust.status = 'served'
+  st.ready = null
+
+  updateCustCard(cust)
+  updateStationCard(st)
+
+  Sfx.serve()
+  floatText(`+${earned}💰`, `st-${stId}`, '#ffd700')
+
+  if (G.combo >= 2) {
+    $('combo-chip').style.display = 'flex'
+    $('combo-num').textContent = G.combo
+    const blast = $('combo-blast')
+    blast.textContent = `🔥 COMBO x${G.combo}!`
+    blast.style.display = 'block'
+    void blast.offsetWidth
+    blast.style.animation = 'none'
+    void blast.offsetWidth
+    blast.style.animation = 'comboBurst .5s ease'
+    Sfx.combo()
+    setTimeout(() => { blast.style.display = 'none' }, 900)
+  }
+
+  setTimeout(() => removeCust(cust.id), 1100)
+}
+
+// ── Ingredients ───────────────────────────────────────────────────────────────
+
+function buildIngredientGrid() {
+  const grid = $('ingr-grid')
+  grid.innerHTML = RECIPES.map(r => {
+    const stDef = STATIONS.find(s => s.types.includes(r.station))
+    return `
+      <button class="ingr-btn" id="ibtn-${r.id}" onclick="onIngrTap('${r.id}')">
+        <span class="ingr-emoji">${r.emoji}</span>
+        <span class="ingr-name">${r.name}</span>
+        <span class="ingr-st">${stDef.emoji} ${stDef.name}</span>
+        <span class="ingr-coins">+${r.coins}💰</span>
+      </button>
+    `
+  }).join('')
+}
+
+function onIngrTap(recipeId) {
+  if (G.phase !== 'playing') return
+  const recipe = RECIPES.find(r => r.id === recipeId)
+  if (!recipe) return
+  // Find free matching station
+  const st = Object.values(G.stMap).find(s => s.def.types.includes(recipe.station) && !s.cooking && !s.ready)
+  if (!st) {
+    floatText('Stationen är upptagen! 🔒', `ibtn-${recipeId}`, '#ff8888')
+    return
+  }
+  st.cooking = { recipe, total: cookTime(recipe), elapsed: 0, done: false }
+  updateStationCard(st)
+  floatText(`${recipe.emoji} startar!`, `ibtn-${recipeId}`, '#ffcc44')
+}
+
+function updateIngrUrgency() {
+  const urgentRecipes = new Set()
+  G.customers.filter(c => c.status === 'waiting' && (c.patience / c.patienceMax) < 0.4)
+    .forEach(c => urgentRecipes.add(c.recipe.id))
+  RECIPES.forEach(r => {
+    const btn = $(`ibtn-${r.id}`)
+    if (!btn) return
+    const stFree = Object.values(G.stMap).some(s => s.def.types.includes(r.station) && !s.cooking && !s.ready)
+    btn.classList.toggle('urgent', urgentRecipes.has(r.id) && stFree)
+    btn.classList.toggle('busy', !stFree)
+  })
+}
+
+// ── HUD ───────────────────────────────────────────────────────────────────────
+
+function updateHud() {
+  $('hud-coins').textContent = G.coins
+  $('hud-time').textContent = Math.ceil(G.timeLeft)
+  const pct = G.timeLeft / GAME_SECS * 100
+  const bar = $('timer-bar')
+  bar.style.width = pct + '%'
+  bar.style.background = pct > 55 ? '#44ee55' : pct > 25 ? '#ffaa22' : '#ff4444'
+}
+
+// ── Floating text ─────────────────────────────────────────────────────────────
+
+function floatText(msg, nearId, color) {
+  const app = $('app')
+  const near = $(nearId)
+  if (!near) return
+  const r = near.getBoundingClientRect()
+  const ar = app.getBoundingClientRect()
+  const el = document.createElement('div')
+  el.className = 'float-pop'
+  el.style.color = color
+  el.style.left = (r.left - ar.left + r.width / 2) + 'px'
+  el.style.top  = (r.top  - ar.top  + r.height / 2) + 'px'
+  el.textContent = msg
+  app.appendChild(el)
+  setTimeout(() => el.remove(), 1150)
+}
+
+// ── Shop ─────────────────────────────────────────────────────────────────────
+
+function openShop() {
+  $('ov-result').style.display = 'none'
+  $('shop-coins').textContent = G.coins
+  renderShop()
+  $('ov-shop').style.display = 'flex'
+}
+
+function closeShop() {
+  $('ov-shop').style.display = 'none'
+  $('ov-result').style.display = 'flex'
+}
+
+function renderShop() {
+  $('upg-list').innerHTML = UPGRADES.map(u => {
+    const lvl = G.upg[u.key]
+    const maxLvl = u.costs.length
+    const isMax = lvl >= maxLvl
+    const cost = isMax ? null : u.costs[lvl]
+    const can = !isMax && G.coins >= cost
+    return `
+      <div class="upg-item">
+        <div class="upg-ico">${u.icon}</div>
+        <div class="upg-info">
+          <div class="upg-name">${u.name}</div>
+          <div class="upg-desc">${u.desc}</div>
+          <div class="upg-lvl">Nivå ${lvl} / ${maxLvl}</div>
+        </div>
+        <button class="upg-btn" onclick="buyUpgrade('${u.key}')" ${can ? '' : 'disabled'}>
+          ${isMax ? 'Max!' : cost + '💰'}
+        </button>
       </div>
-    </div>
-  </div>
-
-  <div class="overlay" id="resultOverlay">
-    <div class="card">
-      <h2 id="resultTitle">Rundan är slut</h2>
-      <p class="result" id="resultScore"></p>
-      <p id="resultBody"></p>
-      <button id="restartBtn">Spela igen</button>
-    </div>
-  </div>
-
-  <script>
-    const GAME_DATA = {
-      maxChaos: 100,
-      maxDirty: 14,
-      indoorTravelSec: 1.4,
-      tutorial: [
-        { title: 'Välkommen till nästa iteration', body: 'Nu finns frukost, lunch och middag. Börja med frukost och lås upp nästa pass.' },
-        { title: 'Svårighetskurva', body: 'Pressen ökar över tid i varje pass: tålamod sjunker snabbare och logistiken blir hårdare.' },
-        { title: 'Grafik & tydlighet', body: 'Stationer glöder när de jobbar och varnar när maten riskerar att brännas.' },
-        { title: 'Progression', body: 'Klara pass med bra poäng för att få stjärnor och låsa upp nästa måltid.' }
-      ],
-      meals: [
-        {
-          id: 'breakfast',
-          label: 'Frukost',
-          title: 'Frukostrush',
-          tier: 1,
-          unlockScore: 0,
-          unlockStars: 0,
-          timeLimit: 210,
-          introSec: 35,
-          orderCounts: { child: 3, vegetarian: 3, meat: 3 },
-          patience: { child: 58, vegetarian: 66, meat: 64 },
-          resources: { water: 10, waterMax: 12, clean: 6 },
-          ramp: { patienceDrain: 1, maxMultiplier: 1.25, chaosPressure: 0.045, burnBoost: 1 },
-          starTargets: [1200, 1700, 2200]
-        },
-        {
-          id: 'lunch',
-          label: 'Lunch',
-          title: 'Lunch på bryggan',
-          tier: 2,
-          unlockScore: 1650,
-          unlockStars: 2,
-          timeLimit: 225,
-          introSec: 26,
-          orderCounts: { child: 4, vegetarian: 3, meat: 4 },
-          patience: { child: 52, vegetarian: 58, meat: 56 },
-          resources: { water: 9, waterMax: 12, clean: 6 },
-          ramp: { patienceDrain: 1.15, maxMultiplier: 1.45, chaosPressure: 0.07, burnBoost: 1.2 },
-          starTargets: [1800, 2400, 3000]
-        },
-        {
-          id: 'dinner',
-          label: 'Middag',
-          title: 'Middag i kvällssolen',
-          tier: 3,
-          unlockScore: 2500,
-          unlockStars: 4,
-          timeLimit: 235,
-          introSec: 20,
-          orderCounts: { child: 4, vegetarian: 4, meat: 4 },
-          patience: { child: 46, vegetarian: 52, meat: 50 },
-          resources: { water: 8, waterMax: 11, clean: 5 },
-          ramp: { patienceDrain: 1.3, maxMultiplier: 1.65, chaosPressure: 0.095, burnBoost: 1.35 },
-          starTargets: [2500, 3200, 3900]
-        }
-      ],
-      recipes: {
-        child: [
-          { id: 'child_pannkaka', unlockTier: 1, name: 'Mini-pannkakor', station: 'gas', cookSec: 10, optimalHeat: 'medium', dishUse: { plates: 1, cutlery: 1, glasses: 1 }, baseScore: 120 },
-          { id: 'child_grillmacka', unlockTier: 1, name: 'Grillmacka ost', station: 'gas', cookSec: 9, optimalHeat: 'low', dishUse: { plates: 1, cutlery: 1, glasses: 0 }, baseScore: 110 },
-          { id: 'child_havregröt', unlockTier: 1, name: 'Bärig havregröt', station: 'gas', cookSec: 10, optimalHeat: 'low', dishUse: { plates: 1, cutlery: 1, glasses: 0 }, baseScore: 120 },
-          { id: 'child_blabar', unlockTier: 2, name: 'Blåbärsvåffla', station: 'gas', cookSec: 11, optimalHeat: 'medium', dishUse: { plates: 1, cutlery: 1, glasses: 1 }, baseScore: 140 },
-          { id: 'child_spett', unlockTier: 3, name: 'Mini-fruktspett', station: 'grill', cookSec: 10, optimalHeat: 'low', dishUse: { plates: 1, cutlery: 0, glasses: 1 }, baseScore: 155 }
-        ],
-        vegetarian: [
-          { id: 'veg_halloumi', unlockTier: 1, name: 'Halloumi & grönsaksspett', station: 'grill', cookSec: 14, optimalHeat: 'high', dishUse: { plates: 1, cutlery: 1, glasses: 1 }, baseScore: 180 },
-          { id: 'veg_svamp', unlockTier: 1, name: 'Smörstekt svamptoast', station: 'gas', cookSec: 12, optimalHeat: 'medium', dishUse: { plates: 1, cutlery: 1, glasses: 0 }, baseScore: 165 },
-          { id: 'veg_potatis', unlockTier: 1, name: 'Dillpotatis med ärtkräm', station: 'gas', cookSec: 13, optimalHeat: 'medium', dishUse: { plates: 1, cutlery: 1, glasses: 1 }, baseScore: 170 },
-          { id: 'veg_kolrot', unlockTier: 2, name: 'Kolrotsbiff i panna', station: 'gas', cookSec: 14, optimalHeat: 'high', dishUse: { plates: 1, cutlery: 1, glasses: 1 }, baseScore: 190 },
-          { id: 'veg_primor', unlockTier: 3, name: 'Grillade primörer', station: 'grill', cookSec: 15, optimalHeat: 'high', dishUse: { plates: 1, cutlery: 1, glasses: 1 }, baseScore: 205 }
-        ],
-        meat: [
-          { id: 'meat_korv', unlockTier: 1, name: 'Grillad korv med bröd', station: 'grill', cookSec: 12, optimalHeat: 'high', dishUse: { plates: 1, cutlery: 0, glasses: 1 }, baseScore: 175 },
-          { id: 'meat_pytti', unlockTier: 1, name: 'Stekt pytt i panna', station: 'gas', cookSec: 14, optimalHeat: 'high', dishUse: { plates: 1, cutlery: 1, glasses: 1 }, baseScore: 180 },
-          { id: 'meat_burgare', unlockTier: 1, name: 'Landställeburgare', station: 'grill', cookSec: 15, optimalHeat: 'high', dishUse: { plates: 1, cutlery: 1, glasses: 1 }, baseScore: 200 },
-          { id: 'meat_kotlett', unlockTier: 2, name: 'Kotlett med lök', station: 'grill', cookSec: 16, optimalHeat: 'high', dishUse: { plates: 1, cutlery: 1, glasses: 1 }, baseScore: 220 },
-          { id: 'meat_stek', unlockTier: 3, name: 'Snabbstekt ryggbiff', station: 'gas', cookSec: 16, optimalHeat: 'high', dishUse: { plates: 1, cutlery: 1, glasses: 1 }, baseScore: 235 }
-        ]
-      }
-    }
-
-    const HEAT_MULT = { low: 1.18, medium: 1, high: 0.78 }
-    const BURN_RISK = { low: 0.012, medium: 0.022, high: 0.05 }
-    const GROUP_LABEL = { child: 'Barn', vegetarian: 'Vegetarianer', meat: 'Köttätare' }
-
-    function pickRandom(list) { return list[Math.floor(Math.random() * list.length)] }
-    function clamp(n, min, max) { return Math.max(min, Math.min(max, n)) }
-
-    const AudioFx = (() => {
-      const ctx = new (window.AudioContext || window.webkitAudioContext)()
-      function tone(type, freq, dur, gain = 0.05) {
-        const o = ctx.createOscillator()
-        const g = ctx.createGain()
-        o.type = type
-        o.frequency.value = freq
-        g.gain.value = gain
-        o.connect(g); g.connect(ctx.destination)
-        o.start()
-        g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur)
-        o.stop(ctx.currentTime + dur)
-      }
-      return {
-        sizzle() { tone('sawtooth', 150, 0.09, 0.03) },
-        wash() { tone('triangle', 520, 0.08, 0.04) },
-        serve() { tone('square', 760, 0.07, 0.05); setTimeout(() => tone('square', 980, 0.08, 0.03), 60) },
-        fail() { tone('sine', 175, 0.24, 0.06) },
-        unlock() { tone('triangle', 700, 0.11, 0.05); setTimeout(() => tone('triangle', 920, 0.12, 0.04), 80) }
-      }
-    })()
-
-    function makeOrders(meal) {
-      const orders = []
-      let id = 1
-      Object.entries(meal.orderCounts).forEach(([group, count]) => {
-        const pool = GAME_DATA.recipes[group].filter(r => r.unlockTier <= meal.tier)
-        for (let i = 0; i < count; i++) {
-          const recipe = pickRandom(pool)
-          orders.push({
-            id: id++,
-            group,
-            groupLabel: GROUP_LABEL[group],
-            recipe,
-            patienceMax: meal.patience[group],
-            patience: meal.patience[group],
-            status: 'waiting',
-            prepared: false,
-            servedAt: null
-          })
-        }
-      })
-      return orders
-    }
-
-    function createState(meal) {
-      return {
-        phase: 'playing',
-        meal,
-        score: 0,
-        combo: 0,
-        chaos: 0,
-        elapsed: 0,
-        timeLimit: meal.timeLimit,
-        resources: {
-          water: meal.resources.water,
-          waterMax: meal.resources.waterMax,
-          dirtyDish: 0,
-          cleanPlates: meal.resources.clean,
-          cleanGlasses: meal.resources.clean,
-          cleanCutlery: meal.resources.clean
-        },
-        movementLock: 0,
-        selectedOrderId: null,
-        orders: makeOrders(meal),
-        readyMeals: [],
-        stations: {
-          gas1: { id: 'gas1', type: 'gas', heat: 'medium', cooking: null },
-          gas2: { id: 'gas2', type: 'gas', heat: 'medium', cooking: null },
-          grill: { id: 'grill', type: 'grill', ember: 'medium', lit: true, cooking: null }
-        },
-        tutorialIndex: 0,
-        tutorialOpen: true,
-        log: [`${meal.label} startar! Prioritera rätt order först.`],
-        pressureAnnounced: false
-      }
-    }
-
-    const Game = {
-      state: null,
-      selectedMealId: 'breakfast',
-      progression: {
-        unlocked: new Set(['breakfast']),
-        stars: { breakfast: 0, lunch: 0, dinner: 0 },
-        bestScore: { breakfast: 0, lunch: 0, dinner: 0 },
-        totalStars: 0
-      },
-      lastTs: performance.now(),
-
-      addLog(message) {
-        this.state.log.unshift(message)
-        this.state.log = this.state.log.slice(0, 8)
-      },
-
-      currentMeal() {
-        return GAME_DATA.meals.find(m => m.id === this.selectedMealId)
-      },
-
-      selectMeal(id) {
-        if (!this.progression.unlocked.has(id)) return
-        this.selectedMealId = id
-        this.startMeal(id)
-      },
-
-      startMeal(id = this.selectedMealId) {
-        const meal = GAME_DATA.meals.find(m => m.id === id)
-        if (!meal) return
-        this.state = createState(meal)
-        document.getElementById('mealTitle').textContent = `${meal.label} – ${meal.title}`
-        document.getElementById('resultOverlay').classList.remove('active')
-        updateTutorial()
-      },
-
-      selectedOrder() {
-        return this.state.orders.find(o => o.id === this.state.selectedOrderId)
-      },
-
-      lockMovement(seconds, reason) {
-        this.state.movementLock = Math.max(this.state.movementLock, seconds)
-        this.addLog(`Förflyttning: ${reason} (${seconds.toFixed(1)}s)`)
-      },
-
-      changeChaos(amount, reason) {
-        this.state.chaos = clamp(this.state.chaos + amount, 0, GAME_DATA.maxChaos)
-        if (reason) this.addLog(reason)
-      },
-
-      dynamicPressure() {
-        const s = this.state
-        const t = clamp(s.elapsed / s.timeLimit, 0, 1)
-        const ramp = s.meal.ramp
-        return 1 + t * (ramp.maxMultiplier - 1)
-      },
-
-      update(dt) {
-        const s = this.state
-        if (!s || s.phase !== 'playing') return
-        s.elapsed += dt
-        if (s.movementLock > 0) s.movementLock = Math.max(0, s.movementLock - dt)
-
-        const pressure = this.dynamicPressure()
-        const introFactor = s.elapsed < s.meal.introSec ? 0.22 : 1
-
-        Object.values(s.stations).forEach(station => {
-          const job = station.cooking
-          if (!job) return
-          job.progress += dt
-          if (Math.floor(job.progress * 9) !== Math.floor((job.progress - dt) * 9)) AudioFx.sizzle()
-
-          const overCook = Math.max(0, job.progress - job.totalSec)
-          const burnFactor = s.meal.ramp.burnBoost * pressure
-          const riskBase = station.type === 'grill' ? 0.03 : BURN_RISK[job.heat]
-          const risk = riskBase * dt * burnFactor
-
-          if (overCook > 1.8 && Math.random() < risk + overCook * 0.024) {
-            station.cooking = null
-            this.changeChaos(14 + 2 * (pressure - 1), `🔥 ${job.recipe.name} brändes på ${station.id}.`)
-            s.combo = 0
-            AudioFx.fail()
-            return
-          }
-
-          if (job.progress >= job.totalSec && !job.ready) {
-            job.ready = true
-            s.readyMeals.push({
-              id: Math.random().toString(36).slice(2),
-              orderId: job.orderId,
-              recipeId: job.recipe.id,
-              recipeName: job.recipe.name,
-              group: job.group,
-              station: station.id,
-              qualityBonus: job.qualityBonus
-            })
-            this.addLog(`✅ ${job.recipe.name} är klar från ${station.id}.`)
-            station.cooking = null
-          }
-        })
-
-        s.orders.forEach(order => {
-          if (order.status !== 'waiting') return
-          const drain = dt * s.meal.ramp.patienceDrain * pressure
-          order.patience = Math.max(0, order.patience - drain)
-          if (order.patience === 0) {
-            order.status = 'failed'
-            this.changeChaos(15 + 2 * (pressure - 1), `😤 ${order.groupLabel} tappade tålamodet för ${order.recipe.name}.`)
-            AudioFx.fail()
-          }
-        })
-
-        if (s.resources.dirtyDish >= GAME_DATA.maxDirty) this.changeChaos(s.meal.ramp.chaosPressure * pressure * introFactor, '🧽 Diskstationen är överfull.')
-        if (s.resources.water <= 0 && s.resources.dirtyDish > 0) this.changeChaos((s.meal.ramp.chaosPressure + 0.02) * pressure * introFactor, '💧 Ingen vattenreserv kvar för disk.')
-
-        if (!s.pressureAnnounced && s.elapsed > s.meal.introSec) {
-          s.pressureAnnounced = true
-          this.addLog('⚠️ Svårigheten skruvas upp: disk och vatten blir kritiskt.')
-        }
-
-        const served = s.orders.filter(o => o.status === 'served').length
-        const failed = s.orders.filter(o => o.status === 'failed').length
-        if (served + failed === s.orders.length || s.elapsed >= s.timeLimit || s.chaos >= GAME_DATA.maxChaos) {
-          s.phase = 'ended'
-          this.finishMeal()
-        }
-      },
-
-      finishMeal() {
-        const s = this.state
-        const served = s.orders.filter(o => o.status === 'served').length
-        const servedRatio = served / s.orders.length
-        const won = servedRatio >= 0.62 && s.chaos < GAME_DATA.maxChaos
-
-        const mealStars = this.starsForRun(s.score, s.meal)
-        const prevStars = this.progression.stars[s.meal.id]
-        if (mealStars > prevStars) {
-          this.progression.totalStars += (mealStars - prevStars)
-          this.progression.stars[s.meal.id] = mealStars
-        }
-        this.progression.bestScore[s.meal.id] = Math.max(this.progression.bestScore[s.meal.id], Math.round(s.score))
-
-        const next = GAME_DATA.meals.find(m => m.tier === s.meal.tier + 1)
-        let unlockedText = ''
-        if (next && !this.progression.unlocked.has(next.id)) {
-          const scoreOk = Math.round(s.score) >= next.unlockScore
-          const starsOk = this.progression.totalStars >= next.unlockStars
-          if (scoreOk || starsOk) {
-            this.progression.unlocked.add(next.id)
-            unlockedText = ` Du låste upp ${next.label}!`
-            AudioFx.unlock()
-          }
-        }
-
-        document.getElementById('resultTitle').textContent = won ? 'Rundan klar!' : 'Kaos i sommarköket!'
-        document.getElementById('resultScore').textContent = `Poäng: ${Math.round(s.score)} | Serverade: ${served}/${s.orders.length} | Stjärnor: ${mealStars}★`
-        document.getElementById('resultBody').textContent = won
-          ? `Bra pass på ${s.meal.label}.${unlockedText}`
-          : `För många missar samtidigt. Testa ny prioritering.${unlockedText}`
-        document.getElementById('resultOverlay').classList.add('active')
-      },
-
-      starsForRun(score, meal) {
-        if (score >= meal.starTargets[2]) return 3
-        if (score >= meal.starTargets[1]) return 2
-        if (score >= meal.starTargets[0]) return 1
-        return 0
-      },
-
-      selectOrder(id) { this.state.selectedOrderId = id },
-
-      fetchIngredients(source) {
-        const s = this.state
-        if (s.movementLock > 0) return
-        const order = this.selectedOrder()
-        if (!order || order.status !== 'waiting') return
-        order.prepared = true
-        this.lockMovement(GAME_DATA.indoorTravelSec, source === 'fridge' ? 'Kylrunda' : 'Skafferirunda')
-        this.addLog(`🧺 Ingredienser klara för #${order.id} ${order.recipe.name}.`)
-      },
-
-      setHeat(stationId, level) {
-        const station = this.state.stations[stationId]
-        if (!station) return
-        if (station.type === 'grill') station.ember = level
-        else station.heat = level
-      },
-
-      startCooking(stationId) {
-        const s = this.state
-        const station = s.stations[stationId]
-        if (!station || station.cooking) return
-        const order = this.selectedOrder()
-        if (!order || order.status !== 'waiting') return
-        if (!order.prepared) {
-          this.changeChaos(2, '🍳 Du försökte laga utan att hämta ingredienser först.')
-          return
-        }
-
-        const recipe = order.recipe
-        const expectedStation = recipe.station
-        if ((expectedStation === 'grill' && station.type !== 'grill') || (expectedStation === 'gas' && station.type !== 'gas')) {
-          this.changeChaos(4, `❌ ${recipe.name} passar inte på ${station.id}.`)
-          return
-        }
-
-        const heat = station.type === 'grill' ? station.ember : station.heat
-        const totalSec = recipe.cookSec * HEAT_MULT[heat]
-        if (station.type === 'grill' && !station.lit) {
-          this.changeChaos(4, '🪵 Grillen är inte tänd.')
-          return
-        }
-
-        station.cooking = {
-          orderId: order.id,
-          recipe,
-          group: order.group,
-          heat,
-          progress: 0,
-          totalSec,
-          ready: false,
-          qualityBonus: heat === recipe.optimalHeat ? 1.18 : 0.9
-        }
-        this.addLog(`🔥 ${recipe.name} startad på ${station.id} (${heat}).`)
-      },
-
-      serveMeal(readyId, orderId) {
-        const s = this.state
-        const mealIndex = s.readyMeals.findIndex(m => m.id === readyId)
-        const order = s.orders.find(o => o.id === orderId)
-        if (mealIndex === -1 || !order || order.status !== 'waiting') return
-
-        const meal = s.readyMeals[mealIndex]
-        const needs = order.recipe.dishUse
-
-        if (s.resources.cleanPlates < needs.plates || s.resources.cleanGlasses < needs.glasses || s.resources.cleanCutlery < needs.cutlery) {
-          this.changeChaos(6, '🍽️ För lite ren disk för att servera.')
-          return
-        }
-
-        const wrongGroup = meal.group !== order.group || meal.recipeId !== order.recipe.id
-        if (wrongGroup) {
-          this.changeChaos(12, `🙈 Fel rätt till #${order.id}.`)
-          s.combo = 0
-          s.readyMeals.splice(mealIndex, 1)
-          s.resources.dirtyDish = Math.min(GAME_DATA.maxDirty + 4, s.resources.dirtyDish + 1)
-          AudioFx.fail()
-          return
-        }
-
-        s.resources.cleanPlates -= needs.plates
-        s.resources.cleanGlasses -= needs.glasses
-        s.resources.cleanCutlery -= needs.cutlery
-        s.resources.dirtyDish += (needs.plates + needs.glasses + needs.cutlery)
-
-        const patienceRatio = order.patience / order.patienceMax
-        const comboGain = patienceRatio > 0.62 ? 1 : 0
-        s.combo = Math.min(10, s.combo + comboGain)
-        const comboMult = 1 + s.combo * 0.08
-        const scoreAdd = Math.round(order.recipe.baseScore * Math.max(0.28, patienceRatio) * comboMult * meal.qualityBonus)
-        s.score += scoreAdd
-
-        order.status = 'served'
-        order.servedAt = performance.now()
-        s.readyMeals.splice(mealIndex, 1)
-        this.changeChaos(-2.8, `🍽️ Serverad: #${order.id} ${order.recipe.name} (+${scoreAdd})`)
-        AudioFx.serve()
-      },
-
-      washDish() {
-        const s = this.state
-        if (s.resources.dirtyDish <= 0) return
-        if (s.resources.water <= 0) {
-          this.changeChaos(3, '💧 Ingen vattennivå kvar för handdisk.')
-          return
-        }
-        s.resources.water -= 1
-        const washed = Math.min(2, s.resources.dirtyDish)
-        s.resources.dirtyDish -= washed
-
-        s.resources.cleanPlates = Math.min(8, s.resources.cleanPlates + 1)
-        if (washed > 1) s.resources.cleanGlasses = Math.min(8, s.resources.cleanGlasses + 1)
-        s.resources.cleanCutlery = Math.min(8, s.resources.cleanCutlery + 1)
-
-        this.changeChaos(-1.1, `🧼 Diskade ${washed} enheter.`)
-        AudioFx.wash()
-      },
-
-      refillWater(source) {
-        const s = this.state
-        if (s.movementLock > 0) return
-        const gain = source === 'pump' ? 4 : 3
-        s.resources.water = Math.min(s.resources.waterMax, s.resources.water + gain)
-        this.lockMovement(1.2, source === 'pump' ? 'Pumpning' : 'Regntunna')
-        this.addLog(source === 'pump' ? '🚰 Vatten hämtat från pump.' : '🛢️ Regnvatten hämtat.')
-      }
-    }
-
-    const UI = {
-      hud: document.getElementById('hud'),
-      mealList: document.getElementById('mealList'),
-      orders: document.getElementById('orders'),
-      log: document.getElementById('log'),
-      chaosBar: document.getElementById('chaosBar'),
-      readyMeals: document.getElementById('readyMeals'),
-
-      renderHud(s) {
-        const left = Math.max(0, s.timeLimit - s.elapsed)
-        const m = Math.floor(left / 60)
-        const sec = String(Math.floor(left % 60)).padStart(2, '0')
-        const lockTxt = s.movementLock > 0 ? `${s.movementLock.toFixed(1)}s` : 'Fri'
-        const pressure = Game.dynamicPressure().toFixed(2)
-
-        this.hud.innerHTML = `
-          <div class="pill">Poäng: <strong>${Math.round(s.score)}</strong></div>
-          <div class="pill">Combo: <strong>x${(1 + s.combo * 0.08).toFixed(2)}</strong></div>
-          <div class="pill">Tid: <strong>${m}:${sec}</strong></div>
-          <div class="pill">Tryck: <strong>x${pressure}</strong></div>
-          <div class="pill">Rörelse: <strong>${lockTxt}</strong></div>
-          <div class="pill">💧 Vatten: <strong>${s.resources.water}/${s.resources.waterMax}</strong></div>
-          <div class="pill">🧽 Smutsig disk: <strong>${s.resources.dirtyDish}</strong></div>
-          <div class="pill">🍽️ Disk: <strong>${s.resources.cleanPlates}/${s.resources.cleanGlasses}/${s.resources.cleanCutlery}</strong></div>
-        `
-
-        const chaosPct = (s.chaos / GAME_DATA.maxChaos) * 100
-        this.chaosBar.style.width = `${chaosPct}%`
-        this.chaosBar.style.background = chaosPct > 70 ? 'var(--bad)' : chaosPct > 45 ? 'var(--warn)' : 'var(--good)'
-      },
-
-      renderMeals() {
-        this.mealList.innerHTML = GAME_DATA.meals.map(meal => {
-          const unlocked = Game.progression.unlocked.has(meal.id)
-          const active = Game.selectedMealId === meal.id
-          const stars = Game.progression.stars[meal.id]
-          const best = Game.progression.bestScore[meal.id]
-          const starTxt = '★'.repeat(stars) + '☆'.repeat(3 - stars)
-          return `
-            <div class="meal-card ${active ? 'active' : ''}">
-              <div class="meal-top"><strong>${meal.label}</strong><span class="stars">${starTxt}</span></div>
-              <div class="muted">${meal.title}</div>
-              <div class="muted">Bästa poäng: ${best}</div>
-              <button onclick="Game.selectMeal('${meal.id}')" ${unlocked ? '' : 'disabled'}>${unlocked ? 'Spela' : `Låst (${meal.unlockScore}p / ${meal.unlockStars}★)`}</button>
-            </div>
-          `
-        }).join('')
-      },
-
-      orderNode(order, selected) {
-        const patiencePct = Math.round((order.patience / order.patienceMax) * 100)
-        const critical = patiencePct < 28 && order.status === 'waiting'
-        const color = patiencePct > 60 ? 'var(--good)' : patiencePct > 30 ? 'var(--warn)' : 'var(--bad)'
-        return `
-          <div class="order ${critical ? 'critical' : ''}" style="border-color:${selected ? 'var(--accent)' : 'var(--line)'}">
-            <strong>#${order.id} ${order.recipe.name}</strong>
-            <div>${order.groupLabel}</div>
-            <div class="bar" style="margin:6px 0 4px;"><i style="width:${patiencePct}%; background:${color}"></i></div>
-            <div class="row">
-              <span>Status: ${order.status === 'waiting' ? (order.prepared ? 'ingredienser klara' : 'väntar') : order.status}</span>
-              <button onclick="Game.selectOrder(${order.id})">${selected ? 'Vald' : 'Välj'}</button>
-            </div>
-          </div>
-        `
-      },
-
-      renderOrders(s) {
-        this.orders.innerHTML = s.orders.map(o => this.orderNode(o, o.id === s.selectedOrderId)).join('')
-      },
-
-      stationHtml(station, title, icon) {
-        const current = station.type === 'grill' ? station.ember : station.heat
-        const heatOptions = ['low', 'medium', 'high'].map(level => `<option value="${level}" ${current === level ? 'selected' : ''}>${level}</option>`).join('')
-        const cooking = station.cooking
-        const risky = cooking && (cooking.progress > cooking.totalSec * 0.9)
-        const stationClass = `${cooking ? 'hot' : ''} ${risky ? 'risk' : ''}`.trim()
-
-        const cookInfo = cooking
-          ? `<div class="bar"><i style="width:${Math.min(100, (cooking.progress / cooking.totalSec) * 100)}%; background:${cooking.progress > cooking.totalSec ? 'var(--bad)' : 'var(--good)'}"></i></div>
-             <div class="muted">${cooking.recipe.name} (${cooking.progress.toFixed(1)} / ${cooking.totalSec.toFixed(1)}s)</div>`
-          : '<div class="muted">Ingen rätt pågår.</div>'
-
-        return {
-          className: stationClass,
-          html: `
-            <div class="flame">🔥</div>
-            <h3>${icon} ${title}</h3>
-            <div class="actions">
-              <div class="row"><span class="muted">${station.type === 'grill' ? 'Glöd' : 'Värme'}</span>
-              <select onchange="Game.setHeat('${station.id}', this.value)">${heatOptions}</select></div>
-              ${cookInfo}
-              <button onclick="Game.startCooking('${station.id}')" ${cooking ? 'disabled' : ''}>Starta vald rätt här</button>
-            </div>
-          `
-        }
-      },
-
-      renderStations(s) {
-        const s1 = this.stationHtml(s.stations.gas1, 'Gasplatta 1', '🔥')
-        const s2 = this.stationHtml(s.stations.gas2, 'Gasplatta 2', '🔥')
-        const s3 = this.stationHtml(s.stations.grill, 'Kolgrill', '♨️')
-
-        const gas1El = document.getElementById('gas1')
-        const gas2El = document.getElementById('gas2')
-        const grillEl = document.getElementById('grill')
-        gas1El.className = `station ${s1.className}`.trim()
-        gas2El.className = `station ${s2.className}`.trim()
-        grillEl.className = `station ${s3.className}`.trim()
-        gas1El.innerHTML = s1.html
-        gas2El.innerHTML = s2.html
-        grillEl.innerHTML = s3.html
-
-        const selected = Game.selectedOrder()
-        const selectedLabel = selected ? `#${selected.id} ${selected.recipe.name}` : 'Ingen order vald'
-
-        document.getElementById('pantry').innerHTML = `
-          <h3>🥖 Skafferi</h3>
-          <div class="muted">Vald order: ${selectedLabel}</div>
-          <button onclick="Game.fetchIngredients('pantry')" ${!selected ? 'disabled' : ''}>Hämta från skafferi</button>
-        `
-
-        document.getElementById('fridge').innerHTML = `
-          <h3>🧊 Kylskåp</h3>
-          <div class="muted">Vald order: ${selectedLabel}</div>
-          <button onclick="Game.fetchIngredients('fridge')" ${!selected ? 'disabled' : ''}>Hämta från kyl</button>
-        `
-
-        const waitingOrders = s.orders.filter(o => o.status === 'waiting')
-        const waitingOptions = waitingOrders.map(o => `<option value="${o.id}">#${o.id} ${o.recipe.name} (${o.groupLabel})</option>`).join('')
-        const readyOptions = s.readyMeals.map(m => `<option value="${m.id}">${m.recipeName} [${m.group}]</option>`).join('')
-        const canServe = s.readyMeals.length > 0 && waitingOrders.length > 0
-
-        document.getElementById('table').innerHTML = `
-          <h3>🪑 Långbord (12 platser)</h3>
-          <div class="muted">Servera korrekt rätt till korrekt order.</div>
-          <div class="actions">
-            <select id="serveMealSelect">${readyOptions || '<option>Inga klara rätter</option>'}</select>
-            <select id="serveOrderSelect">${waitingOptions || '<option>Inga väntande orders</option>'}</select>
-            <button onclick="window.serveSelected()" ${canServe ? '' : 'disabled'}>Servera</button>
-          </div>
-        `
-
-        document.getElementById('dish').innerHTML = `
-          <h3>🧽 Diskstation</h3>
-          <div class="muted">Handdiska utan rinnande vatten.</div>
-          <button onclick="Game.washDish()">Diska 1 omgång</button>
-        `
-
-        document.getElementById('water').innerHTML = `
-          <h3>💧 Vatten</h3>
-          <div class="muted">Pump ger mer men tar längre tid.</div>
-          <div class="actions">
-            <button onclick="Game.refillWater('pump')">Hämta från pump (+4)</button>
-            <button onclick="Game.refillWater('barrel')">Hämta från tunna (+3)</button>
-          </div>
-        `
-
-        this.readyMeals.innerHTML = s.readyMeals.length
-          ? s.readyMeals.map(m => `<div><strong>${m.recipeName}</strong><div class="muted">Order #${m.orderId} (${m.group})</div></div>`).join('')
-          : '<div class="muted">Inga klara rätter ännu.</div>'
-      },
-
-      renderLog(s) {
-        this.log.innerHTML = s.log.map(item => `<div>• ${item}</div>`).join('')
-      },
-
-      render() {
-        if (!Game.state) return
-        const s = Game.state
-        this.renderHud(s)
-        this.renderMeals()
-        this.renderOrders(s)
-        this.renderStations(s)
-        this.renderLog(s)
-      }
-    }
-
-    window.serveSelected = function serveSelected() {
-      const mealId = document.getElementById('serveMealSelect')?.value
-      const orderId = Number(document.getElementById('serveOrderSelect')?.value)
-      if (!mealId || Number.isNaN(orderId)) return
-      Game.serveMeal(mealId, orderId)
-    }
-
-    const tutorialOverlay = document.getElementById('tutorialOverlay')
-    function updateTutorial() {
-      const idx = Game.state.tutorialIndex
-      const step = GAME_DATA.tutorial[idx]
-      if (!step) {
-        tutorialOverlay.classList.remove('active')
-        Game.state.tutorialOpen = false
-        return
-      }
-      document.getElementById('tutorialTitle').textContent = step.title
-      document.getElementById('tutorialBody').textContent = step.body
-      document.getElementById('tutorialNext').textContent = idx === GAME_DATA.tutorial.length - 1 ? 'Starta runda' : 'Nästa'
-    }
-
-    document.getElementById('tutorialNext').addEventListener('click', () => {
-      Game.state.tutorialIndex += 1
-      updateTutorial()
-    })
-
-    document.getElementById('tutorialSkip').addEventListener('click', () => {
-      Game.state.tutorialIndex = GAME_DATA.tutorial.length
-      updateTutorial()
-    })
-
-    document.getElementById('restartBtn').addEventListener('click', () => {
-      Game.startMeal(Game.selectedMealId)
-      UI.render()
-    })
-
-    function frame(ts) {
-      const dt = Math.min(0.05, (ts - Game.lastTs) / 1000)
-      Game.lastTs = ts
-      Game.update(dt)
-      UI.render()
-      requestAnimationFrame(frame)
-    }
-
-    Game.startMeal('breakfast')
-    UI.render()
-    requestAnimationFrame(frame)
-  </script>
+    `
+  }).join('')
+}
+
+function buyUpgrade(key) {
+  const u = UPGRADES.find(x => x.key === key)
+  if (!u) return
+  const lvl = G.upg[key]
+  if (lvl >= u.costs.length) return
+  const cost = u.costs[lvl]
+  if (G.coins < cost) return
+  G.coins -= cost; G.upg[key]++
+  Sfx.buy()
+  $('shop-coins').textContent = G.coins
+  renderShop()
+}
+
+// ── Event listeners ──────────────────────────────────────────────────────────
+
+$('btn-start').onclick  = startGame
+$('btn-again').onclick  = startGame
+$('btn-shop').onclick   = openShop
+$('btn-shop-close').onclick = closeShop
+</script>
 </body>
 </html>
