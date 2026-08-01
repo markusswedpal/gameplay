@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Landställekök – MVP</title>
+  <title>Landställekök – Iteration 2</title>
   <style>
     :root {
       --bg: #f4efe1;
@@ -14,6 +14,7 @@
       --warn: #d2a024;
       --bad: #b14f3f;
       --line: #d7cdb5;
+      --sky: #c8e8ff;
     }
     * { box-sizing: border-box; }
     body {
@@ -23,12 +24,12 @@
       font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
     }
     .app {
-      max-width: 1280px;
+      max-width: 1320px;
       margin: 0 auto;
       min-height: 100vh;
       padding: 14px;
       display: grid;
-      grid-template-columns: 340px 1fr;
+      grid-template-columns: 360px 1fr;
       gap: 12px;
     }
     .panel {
@@ -39,45 +40,101 @@
       box-shadow: 0 4px 16px rgba(60, 45, 20, 0.08);
     }
     h1, h2, h3, p { margin: 0; }
-    .left {
-      display: grid;
-      gap: 10px;
-      align-content: start;
+    .left { display: grid; gap: 10px; align-content: start; }
+    .muted { font-size: 11px; opacity: .76; }
+
+    .scene {
+      height: 96px;
+      border-radius: 12px;
+      border: 1px solid #b8d6ea;
+      background: linear-gradient(#d7efff 0%, #bde3ff 68%, #8ec2d8 69%, #89b95a 100%);
+      position: relative;
+      overflow: hidden;
+      margin-top: 8px;
     }
-    .hud-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin-top: 10px;
-      font-size: 14px;
+    .sun {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #ffd96d;
+      position: absolute;
+      top: 14px;
+      right: 26px;
+      box-shadow: 0 0 0 0 rgba(255, 220, 108, .4);
+      animation: pulse 2.6s infinite;
     }
+    .cloud {
+      position: absolute;
+      top: 18px;
+      left: -90px;
+      width: 84px;
+      height: 26px;
+      background: rgba(255, 255, 255, .9);
+      border-radius: 999px;
+      animation: cloud 16s linear infinite;
+    }
+    .cloud::before, .cloud::after {
+      content: "";
+      position: absolute;
+      background: rgba(255,255,255,.9);
+      border-radius: 50%;
+    }
+    .cloud::before { width: 28px; height: 28px; left: 8px; top: -12px; }
+    .cloud::after { width: 24px; height: 24px; right: 10px; top: -8px; }
+    .cloud.c2 { top: 40px; animation-duration: 22s; animation-delay: -10s; opacity: .8; }
+    .water-wave {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 20px;
+      height: 6px;
+      background: repeating-linear-gradient(90deg, rgba(255,255,255,.2) 0 14px, rgba(111,169,194,.3) 14px 28px);
+      animation: wave 1.4s linear infinite;
+    }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(255, 220, 108, .4); transform: scale(1); }
+      70% { box-shadow: 0 0 0 18px rgba(255,220,108,0); transform: scale(1.05); }
+      100% { box-shadow: 0 0 0 0 rgba(255,220,108,0); transform: scale(1); }
+    }
+    @keyframes cloud { from { transform: translateX(0);} to { transform: translateX(520px);} }
+    @keyframes wave { from { background-position-x: 0; } to { background-position-x: 28px; } }
+
+    .hud-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; font-size: 14px; }
     .pill { padding: 7px 8px; border-radius: 8px; background: #f3ead6; }
     .meter { margin-top: 10px; }
     .meter label { font-size: 12px; display: block; margin-bottom: 4px; }
     .bar { height: 10px; border-radius: 999px; background: #e8deca; overflow: hidden; }
     .bar > i { display: block; height: 100%; width: 0%; background: var(--good); transition: width .15s linear, background .2s; }
 
-    .orders { display: grid; gap: 8px; max-height: 290px; overflow: auto; margin-top: 8px; }
+    .meal-list { display: grid; gap: 8px; margin-top: 10px; }
+    .meal-card {
+      border: 1px solid #dbcdb1;
+      border-radius: 10px;
+      background: #fff;
+      padding: 8px;
+      display: grid;
+      gap: 6px;
+      font-size: 12px;
+    }
+    .meal-card.active { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(197,113,57,.25); }
+    .meal-top { display: flex; justify-content: space-between; align-items: baseline; }
+    .stars { letter-spacing: .08em; color: #d09b1f; }
+
+    .orders { display: grid; gap: 8px; max-height: 280px; overflow: auto; margin-top: 8px; }
     .order {
       border: 1px solid var(--line);
       border-radius: 10px;
       padding: 8px;
       background: #fff;
       font-size: 12px;
+      transition: transform .15s ease;
     }
+    .order.critical { transform: translateX(2px); }
     .order strong { font-size: 13px; }
 
-    .map {
-      display: grid;
-      grid-template-rows: auto auto 1fr;
-      gap: 10px;
-    }
+    .map { display: grid; grid-template-rows: auto auto 1fr; gap: 10px; }
     .zone-title { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; opacity: .75; }
-    .stations {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(160px, 1fr));
-      gap: 10px;
-    }
+    .stations { display: grid; grid-template-columns: repeat(3, minmax(160px, 1fr)); gap: 10px; }
     .station {
       border: 2px solid #dacfb6;
       border-radius: 12px;
@@ -85,11 +142,35 @@
       padding: 9px;
       display: grid;
       gap: 7px;
-      min-height: 150px;
+      min-height: 160px;
+      position: relative;
+      transition: transform .18s ease, box-shadow .18s ease;
     }
-    .station h3 { font-size: 14px; }
-    .muted { font-size: 11px; opacity: .75; }
-
+    .station.hot {
+      box-shadow: 0 0 0 2px rgba(210, 111, 52, .15), inset 0 0 28px rgba(255, 178, 121, .24);
+      transform: translateY(-1px);
+    }
+    .station.risk {
+      animation: riskshake .35s linear infinite;
+      border-color: #d89d70;
+    }
+    @keyframes riskshake {
+      0% { transform: translateX(0); }
+      25% { transform: translateX(1px); }
+      50% { transform: translateX(-1px); }
+      75% { transform: translateX(1px); }
+      100% { transform: translateX(0); }
+    }
+    .flame {
+      position: absolute;
+      right: 8px;
+      top: 8px;
+      font-size: 18px;
+      opacity: 0;
+      transform: scale(.7);
+      transition: all .15s;
+    }
+    .station.hot .flame { opacity: 1; transform: scale(1); }
     button, select {
       border: 1px solid #c9bca0;
       border-radius: 8px;
@@ -100,7 +181,6 @@
     }
     button:hover { background: #f8f0de; cursor: pointer; }
     button:disabled { opacity: .45; cursor: not-allowed; }
-
     .actions { display: grid; gap: 6px; }
     .row { display: flex; gap: 6px; align-items: center; }
     .grow { flex: 1; }
@@ -112,6 +192,8 @@
       display: grid;
       gap: 6px;
       background: #fff;
+      max-height: 140px;
+      overflow: auto;
     }
 
     .overlay {
@@ -126,7 +208,7 @@
     }
     .overlay.active { display: flex; }
     .card {
-      width: min(700px, 96vw);
+      width: min(740px, 96vw);
       background: #fff;
       border-radius: 16px;
       border: 2px solid #decfb2;
@@ -135,7 +217,6 @@
       gap: 10px;
     }
     .card h2 { font-size: 22px; }
-
     .result { font-size: 20px; font-weight: 700; }
 
     @media (max-width: 1020px) {
@@ -149,12 +230,24 @@
     <aside class="left">
       <section class="panel">
         <h1>🏡 Landställekök</h1>
-        <p class="muted">MVP – Frukostrush för familjen</p>
+        <p class="muted" id="mealTitle">Välj måltid</p>
+        <div class="scene" aria-hidden="true">
+          <div class="sun"></div>
+          <div class="cloud"></div>
+          <div class="cloud c2"></div>
+          <div class="water-wave"></div>
+        </div>
         <div class="hud-grid" id="hud"></div>
         <div class="meter">
           <label>Kaosnivå</label>
           <div class="bar"><i id="chaosBar"></i></div>
         </div>
+      </section>
+
+      <section class="panel">
+        <h2>Måltider & progression</h2>
+        <p class="muted">Lås upp nästa pass via poäng/stjärnor.</p>
+        <div class="meal-list" id="mealList"></div>
       </section>
 
       <section class="panel">
@@ -164,7 +257,7 @@
 
       <section class="panel">
         <h2>Tutorial</h2>
-        <p class="muted">Jobba i denna ordning: ingredienser → tillagning → servering → disk → vatten.</p>
+        <p class="muted">Flöde: ingredienser → tillagning → servering → disk → vatten.</p>
       </section>
     </aside>
 
@@ -221,105 +314,95 @@
   </div>
 
   <script>
-    // Data layer: recipes + tutorial content
     const GAME_DATA = {
-      mealName: 'Frukost på landstället',
-      indoorTravelSec: 1.5,
       maxChaos: 100,
-      maxDirty: 12,
+      maxDirty: 14,
+      indoorTravelSec: 1.4,
       tutorial: [
-        { title: 'Välkommen till landställeköket', body: 'Du har ett frukostpass. Håll koll på beställningar, tålamod, disk och vatten innan allt spårar ur.' },
-        { title: 'Steg 1: Hämta ingredienser', body: 'Klicka på Skafferi eller Kyl för att förbereda en vald beställning. Inomhusbesök kostar förflyttningstid.' },
-        { title: 'Steg 2: Laga rätt på rätt station', body: 'Välj värme på gasplattorna eller glödnivå på grillen. Fel nivå ökar risken att maten bränns.' },
-        { title: 'Steg 3: Servera och hantera disk', body: 'Servera exakt rätt målgrupp. Efter servering blir disken smutsig och måste handdiskas.' },
-        { title: 'Steg 4: Hämta vatten', body: 'Disk kräver vatten. Fyll på från pump eller regntunna när nivån börjar bli låg.' }
+        { title: 'Välkommen till nästa iteration', body: 'Nu finns frukost, lunch och middag. Börja med frukost och lås upp nästa pass.' },
+        { title: 'Svårighetskurva', body: 'Pressen ökar över tid i varje pass: tålamod sjunker snabbare och logistiken blir hårdare.' },
+        { title: 'Grafik & tydlighet', body: 'Stationer glöder när de jobbar och varnar när maten riskerar att brännas.' },
+        { title: 'Progression', body: 'Klara pass med bra poäng för att få stjärnor och låsa upp nästa måltid.' }
+      ],
+      meals: [
+        {
+          id: 'breakfast',
+          label: 'Frukost',
+          title: 'Frukostrush',
+          tier: 1,
+          unlockScore: 0,
+          unlockStars: 0,
+          timeLimit: 210,
+          introSec: 35,
+          orderCounts: { child: 3, vegetarian: 3, meat: 3 },
+          patience: { child: 58, vegetarian: 66, meat: 64 },
+          resources: { water: 10, waterMax: 12, clean: 6 },
+          ramp: { patienceDrain: 1, maxMultiplier: 1.25, chaosPressure: 0.045, burnBoost: 1 },
+          starTargets: [1200, 1700, 2200]
+        },
+        {
+          id: 'lunch',
+          label: 'Lunch',
+          title: 'Lunch på bryggan',
+          tier: 2,
+          unlockScore: 1650,
+          unlockStars: 2,
+          timeLimit: 225,
+          introSec: 26,
+          orderCounts: { child: 4, vegetarian: 3, meat: 4 },
+          patience: { child: 52, vegetarian: 58, meat: 56 },
+          resources: { water: 9, waterMax: 12, clean: 6 },
+          ramp: { patienceDrain: 1.15, maxMultiplier: 1.45, chaosPressure: 0.07, burnBoost: 1.2 },
+          starTargets: [1800, 2400, 3000]
+        },
+        {
+          id: 'dinner',
+          label: 'Middag',
+          title: 'Middag i kvällssolen',
+          tier: 3,
+          unlockScore: 2500,
+          unlockStars: 4,
+          timeLimit: 235,
+          introSec: 20,
+          orderCounts: { child: 4, vegetarian: 4, meat: 4 },
+          patience: { child: 46, vegetarian: 52, meat: 50 },
+          resources: { water: 8, waterMax: 11, clean: 5 },
+          ramp: { patienceDrain: 1.3, maxMultiplier: 1.65, chaosPressure: 0.095, burnBoost: 1.35 },
+          starTargets: [2500, 3200, 3900]
+        }
       ],
       recipes: {
         child: [
-          { id: 'child_pannkaka', name: 'Mini-pannkakor', ingredients: ['mjöl', 'mjölk', 'ägg'], station: 'gas', cookSec: 11, optimalHeat: 'medium', dishUse: { plates: 1, cutlery: 1, glasses: 1 }, baseScore: 120 },
-          { id: 'child_grillmacka', name: 'Grillmacka ost', ingredients: ['bröd', 'ost'], station: 'gas', cookSec: 9, optimalHeat: 'low', dishUse: { plates: 1, cutlery: 1, glasses: 0 }, baseScore: 100 },
-          { id: 'child_havregröt', name: 'Bärig havregröt', ingredients: ['havre', 'vatten', 'bär'], station: 'gas', cookSec: 10, optimalHeat: 'low', dishUse: { plates: 1, cutlery: 1, glasses: 0 }, baseScore: 110 }
+          { id: 'child_pannkaka', unlockTier: 1, name: 'Mini-pannkakor', station: 'gas', cookSec: 10, optimalHeat: 'medium', dishUse: { plates: 1, cutlery: 1, glasses: 1 }, baseScore: 120 },
+          { id: 'child_grillmacka', unlockTier: 1, name: 'Grillmacka ost', station: 'gas', cookSec: 9, optimalHeat: 'low', dishUse: { plates: 1, cutlery: 1, glasses: 0 }, baseScore: 110 },
+          { id: 'child_havregröt', unlockTier: 1, name: 'Bärig havregröt', station: 'gas', cookSec: 10, optimalHeat: 'low', dishUse: { plates: 1, cutlery: 1, glasses: 0 }, baseScore: 120 },
+          { id: 'child_blabar', unlockTier: 2, name: 'Blåbärsvåffla', station: 'gas', cookSec: 11, optimalHeat: 'medium', dishUse: { plates: 1, cutlery: 1, glasses: 1 }, baseScore: 140 },
+          { id: 'child_spett', unlockTier: 3, name: 'Mini-fruktspett', station: 'grill', cookSec: 10, optimalHeat: 'low', dishUse: { plates: 1, cutlery: 0, glasses: 1 }, baseScore: 155 }
         ],
         vegetarian: [
-          { id: 'veg_halloumi', name: 'Halloumi & grönsaksspett', ingredients: ['halloumi', 'paprika', 'zucchini'], station: 'grill', cookSec: 14, optimalHeat: 'high', dishUse: { plates: 1, cutlery: 1, glasses: 1 }, baseScore: 180 },
-          { id: 'veg_svamp', name: 'Smörstekt svamptoast', ingredients: ['svamp', 'bröd', 'smör'], station: 'gas', cookSec: 12, optimalHeat: 'medium', dishUse: { plates: 1, cutlery: 1, glasses: 0 }, baseScore: 160 },
-          { id: 'veg_potatis', name: 'Dillpotatis med ärtkräm', ingredients: ['potatis', 'ärtor', 'dill'], station: 'gas', cookSec: 13, optimalHeat: 'medium', dishUse: { plates: 1, cutlery: 1, glasses: 1 }, baseScore: 165 }
+          { id: 'veg_halloumi', unlockTier: 1, name: 'Halloumi & grönsaksspett', station: 'grill', cookSec: 14, optimalHeat: 'high', dishUse: { plates: 1, cutlery: 1, glasses: 1 }, baseScore: 180 },
+          { id: 'veg_svamp', unlockTier: 1, name: 'Smörstekt svamptoast', station: 'gas', cookSec: 12, optimalHeat: 'medium', dishUse: { plates: 1, cutlery: 1, glasses: 0 }, baseScore: 165 },
+          { id: 'veg_potatis', unlockTier: 1, name: 'Dillpotatis med ärtkräm', station: 'gas', cookSec: 13, optimalHeat: 'medium', dishUse: { plates: 1, cutlery: 1, glasses: 1 }, baseScore: 170 },
+          { id: 'veg_kolrot', unlockTier: 2, name: 'Kolrotsbiff i panna', station: 'gas', cookSec: 14, optimalHeat: 'high', dishUse: { plates: 1, cutlery: 1, glasses: 1 }, baseScore: 190 },
+          { id: 'veg_primor', unlockTier: 3, name: 'Grillade primörer', station: 'grill', cookSec: 15, optimalHeat: 'high', dishUse: { plates: 1, cutlery: 1, glasses: 1 }, baseScore: 205 }
         ],
         meat: [
-          { id: 'meat_korv', name: 'Grillad korv med bröd', ingredients: ['korv', 'bröd', 'senap'], station: 'grill', cookSec: 12, optimalHeat: 'high', dishUse: { plates: 1, cutlery: 0, glasses: 1 }, baseScore: 170 },
-          { id: 'meat_pytti', name: 'Stekt pytt i panna', ingredients: ['potatis', 'lök', 'sidfläsk'], station: 'gas', cookSec: 14, optimalHeat: 'high', dishUse: { plates: 1, cutlery: 1, glasses: 1 }, baseScore: 175 },
-          { id: 'meat_burgare', name: 'Landställeburgare', ingredients: ['högrev', 'bröd', 'lök'], station: 'grill', cookSec: 15, optimalHeat: 'high', dishUse: { plates: 1, cutlery: 1, glasses: 1 }, baseScore: 200 }
+          { id: 'meat_korv', unlockTier: 1, name: 'Grillad korv med bröd', station: 'grill', cookSec: 12, optimalHeat: 'high', dishUse: { plates: 1, cutlery: 0, glasses: 1 }, baseScore: 175 },
+          { id: 'meat_pytti', unlockTier: 1, name: 'Stekt pytt i panna', station: 'gas', cookSec: 14, optimalHeat: 'high', dishUse: { plates: 1, cutlery: 1, glasses: 1 }, baseScore: 180 },
+          { id: 'meat_burgare', unlockTier: 1, name: 'Landställeburgare', station: 'grill', cookSec: 15, optimalHeat: 'high', dishUse: { plates: 1, cutlery: 1, glasses: 1 }, baseScore: 200 },
+          { id: 'meat_kotlett', unlockTier: 2, name: 'Kotlett med lök', station: 'grill', cookSec: 16, optimalHeat: 'high', dishUse: { plates: 1, cutlery: 1, glasses: 1 }, baseScore: 220 },
+          { id: 'meat_stek', unlockTier: 3, name: 'Snabbstekt ryggbiff', station: 'gas', cookSec: 16, optimalHeat: 'high', dishUse: { plates: 1, cutlery: 1, glasses: 1 }, baseScore: 235 }
         ]
       }
     }
 
-    // State layer
+    const HEAT_MULT = { low: 1.18, medium: 1, high: 0.78 }
+    const BURN_RISK = { low: 0.012, medium: 0.022, high: 0.05 }
+    const GROUP_LABEL = { child: 'Barn', vegetarian: 'Vegetarianer', meat: 'Köttätare' }
+
     function pickRandom(list) { return list[Math.floor(Math.random() * list.length)] }
+    function clamp(n, min, max) { return Math.max(min, Math.min(max, n)) }
 
-    function makeOrders() {
-      const orders = []
-      const groups = [
-        { type: 'child', label: 'Barn', count: 3, patience: 50 },
-        { type: 'vegetarian', label: 'Vegetarianer', count: 3, patience: 62 },
-        { type: 'meat', label: 'Köttätare', count: 3, patience: 60 }
-      ]
-      let id = 1
-      groups.forEach(group => {
-        for (let i = 0; i < group.count; i++) {
-          const recipe = pickRandom(GAME_DATA.recipes[group.type])
-          orders.push({
-            id: id++,
-            group: group.type,
-            groupLabel: group.label,
-            recipe,
-            patienceMax: group.patience,
-            patience: group.patience,
-            status: 'waiting',
-            createdAt: performance.now(),
-            prepared: false,
-            servedAt: null
-          })
-        }
-      })
-      return orders
-    }
-
-    function createInitialState() {
-      return {
-        phase: 'playing',
-        score: 0,
-        combo: 0,
-        chaos: 0,
-        elapsed: 0,
-        timeLimit: 210,
-        resources: {
-          water: 10,
-          waterMax: 12,
-          dirtyDish: 0,
-          cleanPlates: 6,
-          cleanGlasses: 6,
-          cleanCutlery: 6
-        },
-        movementLock: 0,
-        selectedOrderId: null,
-        orders: makeOrders(),
-        readyMeals: [],
-        stations: {
-          gas1: { id: 'gas1', type: 'gas', heat: 'medium', cooking: null },
-          gas2: { id: 'gas2', type: 'gas', heat: 'medium', cooking: null },
-          grill: { id: 'grill', type: 'grill', ember: 'medium', lit: true, cooking: null }
-        },
-        tutorialIndex: 0,
-        tutorialOpen: true,
-        log: ['Passet startar! Välj en beställning och hämta ingredienser.'],
-        lastSpawnedIssueSec: 0
-      }
-    }
-
-    const HEAT_MULT = { low: 1.2, medium: 1, high: 0.78 }
-    const BURN_RISK = { low: 0.012, medium: 0.02, high: 0.045 }
-
-    // Tiny audio layer
     const AudioFx = (() => {
       const ctx = new (window.AudioContext || window.webkitAudioContext)()
       function tone(type, freq, dur, gain = 0.05) {
@@ -334,20 +417,103 @@
         o.stop(ctx.currentTime + dur)
       }
       return {
-        sizzle() { tone('sawtooth', 160, 0.12, 0.03) },
-        wash() { tone('triangle', 520, 0.09, 0.04) },
-        serve() { tone('square', 760, 0.08, 0.05); setTimeout(() => tone('square', 980, 0.1, 0.03), 70) },
-        fail() { tone('sine', 180, 0.28, 0.06) }
+        sizzle() { tone('sawtooth', 150, 0.09, 0.03) },
+        wash() { tone('triangle', 520, 0.08, 0.04) },
+        serve() { tone('square', 760, 0.07, 0.05); setTimeout(() => tone('square', 980, 0.08, 0.03), 60) },
+        fail() { tone('sine', 175, 0.24, 0.06) },
+        unlock() { tone('triangle', 700, 0.11, 0.05); setTimeout(() => tone('triangle', 920, 0.12, 0.04), 80) }
       }
     })()
 
+    function makeOrders(meal) {
+      const orders = []
+      let id = 1
+      Object.entries(meal.orderCounts).forEach(([group, count]) => {
+        const pool = GAME_DATA.recipes[group].filter(r => r.unlockTier <= meal.tier)
+        for (let i = 0; i < count; i++) {
+          const recipe = pickRandom(pool)
+          orders.push({
+            id: id++,
+            group,
+            groupLabel: GROUP_LABEL[group],
+            recipe,
+            patienceMax: meal.patience[group],
+            patience: meal.patience[group],
+            status: 'waiting',
+            prepared: false,
+            servedAt: null
+          })
+        }
+      })
+      return orders
+    }
+
+    function createState(meal) {
+      return {
+        phase: 'playing',
+        meal,
+        score: 0,
+        combo: 0,
+        chaos: 0,
+        elapsed: 0,
+        timeLimit: meal.timeLimit,
+        resources: {
+          water: meal.resources.water,
+          waterMax: meal.resources.waterMax,
+          dirtyDish: 0,
+          cleanPlates: meal.resources.clean,
+          cleanGlasses: meal.resources.clean,
+          cleanCutlery: meal.resources.clean
+        },
+        movementLock: 0,
+        selectedOrderId: null,
+        orders: makeOrders(meal),
+        readyMeals: [],
+        stations: {
+          gas1: { id: 'gas1', type: 'gas', heat: 'medium', cooking: null },
+          gas2: { id: 'gas2', type: 'gas', heat: 'medium', cooking: null },
+          grill: { id: 'grill', type: 'grill', ember: 'medium', lit: true, cooking: null }
+        },
+        tutorialIndex: 0,
+        tutorialOpen: true,
+        log: [`${meal.label} startar! Prioritera rätt order först.`],
+        pressureAnnounced: false
+      }
+    }
+
     const Game = {
-      state: createInitialState(),
+      state: null,
+      selectedMealId: 'breakfast',
+      progression: {
+        unlocked: new Set(['breakfast']),
+        stars: { breakfast: 0, lunch: 0, dinner: 0 },
+        bestScore: { breakfast: 0, lunch: 0, dinner: 0 },
+        totalStars: 0
+      },
       lastTs: performance.now(),
 
       addLog(message) {
         this.state.log.unshift(message)
-        this.state.log = this.state.log.slice(0, 7)
+        this.state.log = this.state.log.slice(0, 8)
+      },
+
+      currentMeal() {
+        return GAME_DATA.meals.find(m => m.id === this.selectedMealId)
+      },
+
+      selectMeal(id) {
+        if (!this.progression.unlocked.has(id)) return
+        this.selectedMealId = id
+        this.startMeal(id)
+      },
+
+      startMeal(id = this.selectedMealId) {
+        const meal = GAME_DATA.meals.find(m => m.id === id)
+        if (!meal) return
+        this.state = createState(meal)
+        document.getElementById('mealTitle').textContent = `${meal.label} – ${meal.title}`
+        document.getElementById('resultOverlay').classList.remove('active')
+        updateTutorial()
       },
 
       selectedOrder() {
@@ -360,28 +526,41 @@
       },
 
       changeChaos(amount, reason) {
-        this.state.chaos = Math.max(0, Math.min(GAME_DATA.maxChaos, this.state.chaos + amount))
+        this.state.chaos = clamp(this.state.chaos + amount, 0, GAME_DATA.maxChaos)
         if (reason) this.addLog(reason)
+      },
+
+      dynamicPressure() {
+        const s = this.state
+        const t = clamp(s.elapsed / s.timeLimit, 0, 1)
+        const ramp = s.meal.ramp
+        return 1 + t * (ramp.maxMultiplier - 1)
       },
 
       update(dt) {
         const s = this.state
-        if (s.phase !== 'playing') return
+        if (!s || s.phase !== 'playing') return
         s.elapsed += dt
         if (s.movementLock > 0) s.movementLock = Math.max(0, s.movementLock - dt)
 
-        // Cooking timers
+        const pressure = this.dynamicPressure()
+        const introFactor = s.elapsed < s.meal.introSec ? 0.22 : 1
+
         Object.values(s.stations).forEach(station => {
           const job = station.cooking
           if (!job) return
           job.progress += dt
-          if (Math.floor(job.progress * 10) !== Math.floor((job.progress - dt) * 10)) AudioFx.sizzle()
+          if (Math.floor(job.progress * 9) !== Math.floor((job.progress - dt) * 9)) AudioFx.sizzle()
 
           const overCook = Math.max(0, job.progress - job.totalSec)
-          const risk = (station.type === 'grill' ? 0.03 : BURN_RISK[job.heat]) * dt
-          if (overCook > 2 && Math.random() < risk + overCook * 0.02) {
+          const burnFactor = s.meal.ramp.burnBoost * pressure
+          const riskBase = station.type === 'grill' ? 0.03 : BURN_RISK[job.heat]
+          const risk = riskBase * dt * burnFactor
+
+          if (overCook > 1.8 && Math.random() < risk + overCook * 0.024) {
             station.cooking = null
-            this.changeChaos(14, `🔥 ${job.recipe.name} brändes på ${station.id}.`)
+            this.changeChaos(14 + 2 * (pressure - 1), `🔥 ${job.recipe.name} brändes på ${station.id}.`)
+            s.combo = 0
             AudioFx.fail()
             return
           }
@@ -395,52 +574,82 @@
               recipeName: job.recipe.name,
               group: job.group,
               station: station.id,
-              madeAt: performance.now()
+              qualityBonus: job.qualityBonus
             })
             this.addLog(`✅ ${job.recipe.name} är klar från ${station.id}.`)
             station.cooking = null
           }
         })
 
-        // Order patience
         s.orders.forEach(order => {
           if (order.status !== 'waiting') return
-          const latePenalty = s.elapsed > 35 ? 1.15 : 1
-          order.patience = Math.max(0, order.patience - dt * latePenalty)
+          const drain = dt * s.meal.ramp.patienceDrain * pressure
+          order.patience = Math.max(0, order.patience - drain)
           if (order.patience === 0) {
             order.status = 'failed'
-            this.changeChaos(16, `😤 ${order.groupLabel} tappade tålamodet för ${order.recipe.name}.`)
+            this.changeChaos(15 + 2 * (pressure - 1), `😤 ${order.groupLabel} tappade tålamodet för ${order.recipe.name}.`)
             AudioFx.fail()
           }
         })
 
-        // Escalate chaos for logistics failures
-        if (s.resources.dirtyDish >= GAME_DATA.maxDirty) this.changeChaos(0.08, '🧽 Diskstationen är överfull.')
-        if (s.resources.water <= 0 && s.resources.dirtyDish > 0) this.changeChaos(0.1, '💧 Ingen vattenreserv kvar för disk.')
+        if (s.resources.dirtyDish >= GAME_DATA.maxDirty) this.changeChaos(s.meal.ramp.chaosPressure * pressure * introFactor, '🧽 Diskstationen är överfull.')
+        if (s.resources.water <= 0 && s.resources.dirtyDish > 0) this.changeChaos((s.meal.ramp.chaosPressure + 0.02) * pressure * introFactor, '💧 Ingen vattenreserv kvar för disk.')
 
-        if (s.elapsed > 45 && s.lastSpawnedIssueSec < 45) {
-          s.lastSpawnedIssueSec = 45
-          this.addLog('⚠️ Nu börjar vatten och disk bli avgörande.')
+        if (!s.pressureAnnounced && s.elapsed > s.meal.introSec) {
+          s.pressureAnnounced = true
+          this.addLog('⚠️ Svårigheten skruvas upp: disk och vatten blir kritiskt.')
         }
 
         const served = s.orders.filter(o => o.status === 'served').length
         const failed = s.orders.filter(o => o.status === 'failed').length
         if (served + failed === s.orders.length || s.elapsed >= s.timeLimit || s.chaos >= GAME_DATA.maxChaos) {
           s.phase = 'ended'
-          const won = served >= 6 && s.chaos < GAME_DATA.maxChaos
-          document.getElementById('resultTitle').textContent = won ? 'Rundan klar!' : 'Kaos i sommarköket!'
-          document.getElementById('resultScore').textContent = `Poäng: ${Math.round(s.score)} | Serverade: ${served}/${s.orders.length}`
-          document.getElementById('resultBody').textContent = won
-            ? 'Familjen fick mat i tid. Bra prioritering!'
-            : 'För många missar samtidigt. Testa lugnare multitasking.'
-          document.getElementById('resultOverlay').classList.add('active')
+          this.finishMeal()
         }
       },
 
-      // Gameplay actions
-      selectOrder(id) {
-        this.state.selectedOrderId = id
+      finishMeal() {
+        const s = this.state
+        const served = s.orders.filter(o => o.status === 'served').length
+        const servedRatio = served / s.orders.length
+        const won = servedRatio >= 0.62 && s.chaos < GAME_DATA.maxChaos
+
+        const mealStars = this.starsForRun(s.score, s.meal)
+        const prevStars = this.progression.stars[s.meal.id]
+        if (mealStars > prevStars) {
+          this.progression.totalStars += (mealStars - prevStars)
+          this.progression.stars[s.meal.id] = mealStars
+        }
+        this.progression.bestScore[s.meal.id] = Math.max(this.progression.bestScore[s.meal.id], Math.round(s.score))
+
+        const next = GAME_DATA.meals.find(m => m.tier === s.meal.tier + 1)
+        let unlockedText = ''
+        if (next && !this.progression.unlocked.has(next.id)) {
+          const scoreOk = Math.round(s.score) >= next.unlockScore
+          const starsOk = this.progression.totalStars >= next.unlockStars
+          if (scoreOk || starsOk) {
+            this.progression.unlocked.add(next.id)
+            unlockedText = ` Du låste upp ${next.label}!`
+            AudioFx.unlock()
+          }
+        }
+
+        document.getElementById('resultTitle').textContent = won ? 'Rundan klar!' : 'Kaos i sommarköket!'
+        document.getElementById('resultScore').textContent = `Poäng: ${Math.round(s.score)} | Serverade: ${served}/${s.orders.length} | Stjärnor: ${mealStars}★`
+        document.getElementById('resultBody').textContent = won
+          ? `Bra pass på ${s.meal.label}.${unlockedText}`
+          : `För många missar samtidigt. Testa ny prioritering.${unlockedText}`
+        document.getElementById('resultOverlay').classList.add('active')
       },
+
+      starsForRun(score, meal) {
+        if (score >= meal.starTargets[2]) return 3
+        if (score >= meal.starTargets[1]) return 2
+        if (score >= meal.starTargets[0]) return 1
+        return 0
+      },
+
+      selectOrder(id) { this.state.selectedOrderId = id },
 
       fetchIngredients(source) {
         const s = this.state
@@ -478,8 +687,7 @@
         }
 
         const heat = station.type === 'grill' ? station.ember : station.heat
-        const mult = HEAT_MULT[heat]
-        const totalSec = recipe.cookSec * mult
+        const totalSec = recipe.cookSec * HEAT_MULT[heat]
         if (station.type === 'grill' && !station.lit) {
           this.changeChaos(4, '🪵 Grillen är inte tänd.')
           return
@@ -493,7 +701,7 @@
           progress: 0,
           totalSec,
           ready: false,
-          qualityBonus: heat === recipe.optimalHeat ? 1.2 : 0.9
+          qualityBonus: heat === recipe.optimalHeat ? 1.18 : 0.9
         }
         this.addLog(`🔥 ${recipe.name} startad på ${station.id} (${heat}).`)
       },
@@ -514,7 +722,7 @@
 
         const wrongGroup = meal.group !== order.group || meal.recipeId !== order.recipe.id
         if (wrongGroup) {
-          this.changeChaos(12, `🙈 Fel rätt till #${order.id}.`) 
+          this.changeChaos(12, `🙈 Fel rätt till #${order.id}.`)
           s.combo = 0
           s.readyMeals.splice(mealIndex, 1)
           s.resources.dirtyDish = Math.min(GAME_DATA.maxDirty + 4, s.resources.dirtyDish + 1)
@@ -528,16 +736,16 @@
         s.resources.dirtyDish += (needs.plates + needs.glasses + needs.cutlery)
 
         const patienceRatio = order.patience / order.patienceMax
-        const comboGain = patienceRatio > 0.65 ? 1 : 0
-        s.combo = Math.min(8, s.combo + comboGain)
+        const comboGain = patienceRatio > 0.62 ? 1 : 0
+        s.combo = Math.min(10, s.combo + comboGain)
         const comboMult = 1 + s.combo * 0.08
-        const base = order.recipe.baseScore
-        s.score += Math.round(base * Math.max(0.3, patienceRatio) * comboMult)
+        const scoreAdd = Math.round(order.recipe.baseScore * Math.max(0.28, patienceRatio) * comboMult * meal.qualityBonus)
+        s.score += scoreAdd
 
         order.status = 'served'
         order.servedAt = performance.now()
         s.readyMeals.splice(mealIndex, 1)
-        this.changeChaos(-3, `🍽️ Serverad: #${order.id} ${order.recipe.name}.`) 
+        this.changeChaos(-2.8, `🍽️ Serverad: #${order.id} ${order.recipe.name} (+${scoreAdd})`)
         AudioFx.serve()
       },
 
@@ -552,12 +760,11 @@
         const washed = Math.min(2, s.resources.dirtyDish)
         s.resources.dirtyDish -= washed
 
-        const addPlate = Math.min(washed, 1)
-        const addGlass = washed > 1 ? 1 : 0
-        s.resources.cleanPlates = Math.min(7, s.resources.cleanPlates + addPlate)
-        s.resources.cleanGlasses = Math.min(7, s.resources.cleanGlasses + addGlass)
-        s.resources.cleanCutlery = Math.min(7, s.resources.cleanCutlery + 1)
-        this.changeChaos(-1.2, `🧼 Diskade ${washed} enheter.`)
+        s.resources.cleanPlates = Math.min(8, s.resources.cleanPlates + 1)
+        if (washed > 1) s.resources.cleanGlasses = Math.min(8, s.resources.cleanGlasses + 1)
+        s.resources.cleanCutlery = Math.min(8, s.resources.cleanCutlery + 1)
+
+        this.changeChaos(-1.1, `🧼 Diskade ${washed} enheter.`)
         AudioFx.wash()
       },
 
@@ -571,9 +778,9 @@
       }
     }
 
-    // Render layer
     const UI = {
       hud: document.getElementById('hud'),
+      mealList: document.getElementById('mealList'),
       orders: document.getElementById('orders'),
       log: document.getElementById('log'),
       chaosBar: document.getElementById('chaosBar'),
@@ -584,26 +791,48 @@
         const m = Math.floor(left / 60)
         const sec = String(Math.floor(left % 60)).padStart(2, '0')
         const lockTxt = s.movementLock > 0 ? `${s.movementLock.toFixed(1)}s` : 'Fri'
+        const pressure = Game.dynamicPressure().toFixed(2)
+
         this.hud.innerHTML = `
           <div class="pill">Poäng: <strong>${Math.round(s.score)}</strong></div>
           <div class="pill">Combo: <strong>x${(1 + s.combo * 0.08).toFixed(2)}</strong></div>
           <div class="pill">Tid: <strong>${m}:${sec}</strong></div>
+          <div class="pill">Tryck: <strong>x${pressure}</strong></div>
           <div class="pill">Rörelse: <strong>${lockTxt}</strong></div>
           <div class="pill">💧 Vatten: <strong>${s.resources.water}/${s.resources.waterMax}</strong></div>
           <div class="pill">🧽 Smutsig disk: <strong>${s.resources.dirtyDish}</strong></div>
-          <div class="pill">🍽️ Tallrikar: <strong>${s.resources.cleanPlates}</strong></div>
-          <div class="pill">🥤 Glas/🍴 Bestick: <strong>${s.resources.cleanGlasses}/${s.resources.cleanCutlery}</strong></div>
+          <div class="pill">🍽️ Disk: <strong>${s.resources.cleanPlates}/${s.resources.cleanGlasses}/${s.resources.cleanCutlery}</strong></div>
         `
+
         const chaosPct = (s.chaos / GAME_DATA.maxChaos) * 100
         this.chaosBar.style.width = `${chaosPct}%`
         this.chaosBar.style.background = chaosPct > 70 ? 'var(--bad)' : chaosPct > 45 ? 'var(--warn)' : 'var(--good)'
       },
 
+      renderMeals() {
+        this.mealList.innerHTML = GAME_DATA.meals.map(meal => {
+          const unlocked = Game.progression.unlocked.has(meal.id)
+          const active = Game.selectedMealId === meal.id
+          const stars = Game.progression.stars[meal.id]
+          const best = Game.progression.bestScore[meal.id]
+          const starTxt = '★'.repeat(stars) + '☆'.repeat(3 - stars)
+          return `
+            <div class="meal-card ${active ? 'active' : ''}">
+              <div class="meal-top"><strong>${meal.label}</strong><span class="stars">${starTxt}</span></div>
+              <div class="muted">${meal.title}</div>
+              <div class="muted">Bästa poäng: ${best}</div>
+              <button onclick="Game.selectMeal('${meal.id}')" ${unlocked ? '' : 'disabled'}>${unlocked ? 'Spela' : `Låst (${meal.unlockScore}p / ${meal.unlockStars}★)`}</button>
+            </div>
+          `
+        }).join('')
+      },
+
       orderNode(order, selected) {
         const patiencePct = Math.round((order.patience / order.patienceMax) * 100)
+        const critical = patiencePct < 28 && order.status === 'waiting'
         const color = patiencePct > 60 ? 'var(--good)' : patiencePct > 30 ? 'var(--warn)' : 'var(--bad)'
         return `
-          <div class="order" style="border-color:${selected ? 'var(--accent)' : 'var(--line)'}">
+          <div class="order ${critical ? 'critical' : ''}" style="border-color:${selected ? 'var(--accent)' : 'var(--line)'}">
             <strong>#${order.id} ${order.recipe.name}</strong>
             <div>${order.groupLabel}</div>
             <div class="bar" style="margin:6px 0 4px;"><i style="width:${patiencePct}%; background:${color}"></i></div>
@@ -623,26 +852,43 @@
         const current = station.type === 'grill' ? station.ember : station.heat
         const heatOptions = ['low', 'medium', 'high'].map(level => `<option value="${level}" ${current === level ? 'selected' : ''}>${level}</option>`).join('')
         const cooking = station.cooking
+        const risky = cooking && (cooking.progress > cooking.totalSec * 0.9)
+        const stationClass = `${cooking ? 'hot' : ''} ${risky ? 'risk' : ''}`.trim()
+
         const cookInfo = cooking
           ? `<div class="bar"><i style="width:${Math.min(100, (cooking.progress / cooking.totalSec) * 100)}%; background:${cooking.progress > cooking.totalSec ? 'var(--bad)' : 'var(--good)'}"></i></div>
              <div class="muted">${cooking.recipe.name} (${cooking.progress.toFixed(1)} / ${cooking.totalSec.toFixed(1)}s)</div>`
           : '<div class="muted">Ingen rätt pågår.</div>'
 
-        return `
-          <h3>${icon} ${title}</h3>
-          <div class="actions">
-            <div class="row"><span class="muted">${station.type === 'grill' ? 'Glöd' : 'Värme'}</span>
-            <select onchange="Game.setHeat('${station.id}', this.value)">${heatOptions}</select></div>
-            ${cookInfo}
-            <button onclick="Game.startCooking('${station.id}')" ${cooking ? 'disabled' : ''}>Starta vald rätt här</button>
-          </div>
-        `
+        return {
+          className: stationClass,
+          html: `
+            <div class="flame">🔥</div>
+            <h3>${icon} ${title}</h3>
+            <div class="actions">
+              <div class="row"><span class="muted">${station.type === 'grill' ? 'Glöd' : 'Värme'}</span>
+              <select onchange="Game.setHeat('${station.id}', this.value)">${heatOptions}</select></div>
+              ${cookInfo}
+              <button onclick="Game.startCooking('${station.id}')" ${cooking ? 'disabled' : ''}>Starta vald rätt här</button>
+            </div>
+          `
+        }
       },
 
       renderStations(s) {
-        document.getElementById('gas1').innerHTML = this.stationHtml(s.stations.gas1, 'Gasplatta 1', '🔥')
-        document.getElementById('gas2').innerHTML = this.stationHtml(s.stations.gas2, 'Gasplatta 2', '🔥')
-        document.getElementById('grill').innerHTML = this.stationHtml(s.stations.grill, 'Kolgrill', '♨️')
+        const s1 = this.stationHtml(s.stations.gas1, 'Gasplatta 1', '🔥')
+        const s2 = this.stationHtml(s.stations.gas2, 'Gasplatta 2', '🔥')
+        const s3 = this.stationHtml(s.stations.grill, 'Kolgrill', '♨️')
+
+        const gas1El = document.getElementById('gas1')
+        const gas2El = document.getElementById('gas2')
+        const grillEl = document.getElementById('grill')
+        gas1El.className = `station ${s1.className}`.trim()
+        gas2El.className = `station ${s2.className}`.trim()
+        grillEl.className = `station ${s3.className}`.trim()
+        gas1El.innerHTML = s1.html
+        gas2El.innerHTML = s2.html
+        grillEl.innerHTML = s3.html
 
         const selected = Game.selectedOrder()
         const selectedLabel = selected ? `#${selected.id} ${selected.recipe.name}` : 'Ingen order vald'
@@ -690,7 +936,7 @@
         `
 
         this.readyMeals.innerHTML = s.readyMeals.length
-          ? s.readyMeals.map(m => `<div><strong>${m.recipeName}</strong><div class="muted">Till order #${m.orderId} (${m.group})</div></div>`).join('')
+          ? s.readyMeals.map(m => `<div><strong>${m.recipeName}</strong><div class="muted">Order #${m.orderId} (${m.group})</div></div>`).join('')
           : '<div class="muted">Inga klara rätter ännu.</div>'
       },
 
@@ -699,15 +945,16 @@
       },
 
       render() {
+        if (!Game.state) return
         const s = Game.state
         this.renderHud(s)
+        this.renderMeals()
         this.renderOrders(s)
         this.renderStations(s)
         this.renderLog(s)
       }
     }
 
-    // Input helper from table controls
     window.serveSelected = function serveSelected() {
       const mealId = document.getElementById('serveMealSelect')?.value
       const orderId = Number(document.getElementById('serveOrderSelect')?.value)
@@ -715,7 +962,6 @@
       Game.serveMeal(mealId, orderId)
     }
 
-    // Tutorial overlay
     const tutorialOverlay = document.getElementById('tutorialOverlay')
     function updateTutorial() {
       const idx = Game.state.tutorialIndex
@@ -734,19 +980,17 @@
       Game.state.tutorialIndex += 1
       updateTutorial()
     })
+
     document.getElementById('tutorialSkip').addEventListener('click', () => {
       Game.state.tutorialIndex = GAME_DATA.tutorial.length
       updateTutorial()
     })
 
     document.getElementById('restartBtn').addEventListener('click', () => {
-      Game.state = createInitialState()
-      document.getElementById('resultOverlay').classList.remove('active')
-      updateTutorial()
+      Game.startMeal(Game.selectedMealId)
       UI.render()
     })
 
-    // Main loop: requestAnimationFrame
     function frame(ts) {
       const dt = Math.min(0.05, (ts - Game.lastTs) / 1000)
       Game.lastTs = ts
@@ -755,7 +999,7 @@
       requestAnimationFrame(frame)
     }
 
-    updateTutorial()
+    Game.startMeal('breakfast')
     UI.render()
     requestAnimationFrame(frame)
   </script>

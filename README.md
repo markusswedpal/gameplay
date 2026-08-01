@@ -1,21 +1,20 @@
-# 🏡 Landställekök (MVP)
+# 🏡 Landställekök (Iteration 2)
 
 Webbaserat single-page matlagningsspel inspirerat av time-management cooking games, satt i en svensk sommarstuga.
 
-## MVP-innehåll
+## Nytt i denna iteration
 
-- 1 spelbar karta
-- 1 spelbar måltid (frukost)
-- 3 recept för barn
-- 3 recept för vegetarianer
-- 3 recept för köttätare
-- Två gasplattor med låg/mellan/hög värme
-- Kolgrill med separat timing
-- Beställningar med tålamodsmätare
-- Begränsade resurser: vatten, ren disk, smutsig disk
-- Poäng + combo + kaosnivå
-- Enkel tutorial overlay
-- Enkla ljud via WebAudio (sizzle/disk/servering/fail)
+- Förbättrad visuell presentation med animerad miljö och tydligare stationstillstånd
+- Tre måltider med progression:
+  - Frukost (upplåst från start)
+  - Lunch (låses upp via poäng/stjärnor)
+  - Middag (låses upp via poäng/stjärnor)
+- Fler receptpooler med tier-baserad upplåsning per måltid
+- Dynamiska svårighetskurvor under varje runda:
+  - snabbare tålamodsfall över tid
+  - högre brännrisk och kaostryck i senare fas
+  - tidigare/lägre logistiskt andrum i svårare pass
+- Fortsatt disk- och vattenmekanik, poäng/combo, fail states och tutorial
 
 ## Spela lokalt
 
@@ -29,8 +28,11 @@ npm start
 ```
 Öppna sedan `http://localhost:3000`.
 
-## Mål i rundan
+## Spelloop
 
-- Servera rätt maträtt till rätt grupp innan tålamod tar slut.
-- Hantera disk och vatten så att köket inte korkar igen.
-- Undvik att kaosnivån når max.
+1. Välj upplåst måltid i progressionpanelen.
+2. Välj order och hämta ingredienser.
+3. Laga på korrekt station och rätt värmenivå.
+4. Servera rätt rätt till rätt grupp.
+5. Hantera smutsig disk och vattennivå.
+6. Slutför passet med hög poäng för att få fler stjärnor och låsa upp nästa måltid.
